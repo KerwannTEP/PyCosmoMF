@@ -1,16 +1,16 @@
 """Internal numerical utilities."""
 
-from .cosmology import (
+from .conversions import (
     R_to_M,
     M_to_R,
     deltaNL_to_deltaL,
 )
 
-from .volterra_solver import VolterraSolver
+from .volterra_solver import solve_volterra
 
 __all__ = [
     "R_to_M",
     "M_to_R",
     "deltaNL_to_deltaL",
-    "VolterraSolver",
+    "solve_volterra",
 ]
