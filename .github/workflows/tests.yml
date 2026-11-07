@@ -3,29 +3,40 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
+      # Get the repository source code
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Set up Python
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # Install the package and development dependencies
       - name: Install package and development dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          pwd
+          ls -la
+          ls -la src/pycosmomf
 
+          python -m pip install --upgrade pip
+          python -m pip install -v -e ".[dev]"
+
+      # Check that the package is installed correctly
       - name: Check package installation
         run: |
+          python -m pip show PyCosmoMF
           python -c "import pycosmomf; print(pycosmomf.__file__)"
 
+      # Run tests and measure coverage
       - name: Run tests
         run: |
-          python -m pytest --cov=pycosmomf --cov-report=term-missing
+          python -m pytest -v --cov=pycosmomf --cov-report=term-missing
