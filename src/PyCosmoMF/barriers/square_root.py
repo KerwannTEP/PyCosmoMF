@@ -1,3 +1,5 @@
+import numpy as np
+
 from dataclasses import dataclass
 from ..constants.numerical import DELTA_C
 
@@ -14,7 +16,7 @@ class SquareRootBarrier:
     delta_c: float = DELTA_C
 
     def __call__(self, S):
-        return self.delta_c + self.beta * S**0.5
+        return np.sqrt(self.q)*self.delta_c + self.beta * S**0.5
     
     barrier = __call__
 
