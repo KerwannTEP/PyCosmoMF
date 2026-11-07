@@ -15,6 +15,8 @@ class SquareRootBarrier:
 
     def __call__(self, S):
         return self.delta_c + self.beta * S**0.5
+    
+    barrier = __call__
 
     def derivative(self, S):
         return 0.5 * self.beta * S**(-0.5)

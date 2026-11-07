@@ -26,7 +26,7 @@ class ShethTormenFunction:
         Conditional expression evaluated at S0 = 0, delta0 = 0.
     """
 
-    barrier: STBarrier
+    barrier: STBarrier = STBarrier()
     nmax: int = 5
 
     def __post_init__(self):
@@ -62,6 +62,8 @@ class ShethTormenFunction:
             / np.sqrt(2.0 * np.pi * dS**3)
             * np.exp(-(B - delta0)**2 / (2.0 * dS))
         )
+        
+    f = __call__
 
     def f_unconditional(self, S: float) -> float:
         """Unconditional ST02 first-crossing distribution."""

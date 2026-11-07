@@ -29,6 +29,8 @@ class STBarrier:
             * self.delta_c
             * (1.0 + self.beta * x**self.gamma)
         )
+        
+    barrier = __call__
 
     def derivative_n(self, n: int, S: float) -> float:
         """

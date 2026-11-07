@@ -18,6 +18,8 @@ class PSBarrier:
 
     def __call__(self, S=None):
         return self.delta_c
+    
+    barrier = __call__
 
     def derivative(self, S=None):
         return 0.0

@@ -13,7 +13,7 @@ class LinearFunction:
     Exact first-crossing distribution for a linear barrier.
     """
 
-    barrier: LinearBarrier
+    barrier: LinearBarrier = LinearBarrier()
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
         """Conditional first-crossing distribution."""
@@ -33,6 +33,8 @@ class LinearFunction:
             ddelta / np.sqrt(2.0 * np.pi * dS**3)
             * np.exp(-(ddelta + gamma * dS)**2 / (2.0 * dS))
         )
+        
+    f = __call__
 
     def fcoll(
         self, S: float, S0: float, delta0: float

@@ -67,7 +67,7 @@ class SquareRootFunction:
     functions D_lambda(w).
     """
 
-    barrier: SquareRootBarrier
+    barrier: SquareRootBarrier = SquareRootBarrier()
     nmax: int = 21
 
     def __post_init__(self):
@@ -122,6 +122,8 @@ class SquareRootFunction:
         return np.exp(
             (w**2 - self.barrier.beta**2) / 4.0
         ) * value
+        
+    f = __call__
 
     def fcoll(
         self,

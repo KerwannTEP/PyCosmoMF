@@ -63,6 +63,8 @@ class BarkanaFunction:
         )
 
         return np.exp(self.log_f_st01(S) + log_ratio)
+    
+    f = __call__
 
     def fcoll(
         self,
