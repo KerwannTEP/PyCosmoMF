@@ -6,7 +6,7 @@ from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
-class STBarrier:
+class ShethTormenBarrier:
     """
     Sheth-Tormen ellipsoidal-collapse barrier (Sheth & Tormen 2001):
 

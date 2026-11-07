@@ -4,7 +4,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from pycosmomf.barriers import STBarrier
+from pycosmomf.barriers import ShethTormenBarrier
 from pycosmomf.crossing_laws import ShethTormenFunction
 from pycosmomf.utils import solve_volterra
 
@@ -22,7 +22,7 @@ delta0 = 0.8
 # Sheth-Tormen barrier and first-crossing function
 # ------------------------------------------------------------
 
-barrier = STBarrier()
+barrier = ShethTormenBarrier()
 crossing = ShethTormenFunction()
 
 # ------------------------------------------------------------

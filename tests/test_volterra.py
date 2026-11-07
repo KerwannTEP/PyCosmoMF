@@ -5,8 +5,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from pycosmomf.barriers import SquareRootBarrier
-from pycosmomf.barriers import PSBarrier
-from pycosmomf.barriers import STBarrier
+from pycosmomf.barriers import PressSchechterBarrier
+from pycosmomf.barriers import ShethTormenBarrier
 from pycosmomf.crossing_laws import SquareRootFunction
 from pycosmomf.crossing_laws import PressSchechterFunction
 from pycosmomf.crossing_laws import ShethTormenFunction
@@ -77,7 +77,7 @@ def test_press_schechter_volterra():
     # Sheth-Tormen barrier and first-crossing function
     # ------------------------------------------------------------
 
-    barrier = PSBarrier()
+    barrier = PressSchechterBarrier()
     crossing = PressSchechterFunction()
 
     # ------------------------------------------------------------

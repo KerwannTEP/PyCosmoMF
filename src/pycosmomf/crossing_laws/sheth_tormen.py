@@ -5,7 +5,7 @@ from math import factorial
 import numpy as np
 from scipy.special import erfc
 
-from ..barriers.sheth_tormen import STBarrier
+from ..barriers.sheth_tormen import ShethTormenBarrier
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class ShethTormenFunction:
         Conditional expression evaluated at S0 = 0, delta0 = 0.
     """
 
-    barrier: STBarrier = STBarrier()
+    barrier: ShethTormenBarrier = ShethTormenBarrier()
     nmax: int = 5
 
     def __post_init__(self):

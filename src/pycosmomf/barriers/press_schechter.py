@@ -3,7 +3,7 @@ from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
-class PSBarrier:
+class PressSchechterBarrier:
     """
     Constant Press-Schechter (Press & Schechter 1974) excursion-set barrier:
 

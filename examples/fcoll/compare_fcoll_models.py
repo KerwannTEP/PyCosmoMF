@@ -16,8 +16,8 @@ from pycosmomf.utils import (
 from pycosmomf.density import sigma_density, growth_factor
 
 from pycosmomf.barriers import (
-    STBarrier,
-    PSBarrier,
+    ShethTormenBarrier,
+    PressSchechterBarrier,
     SquareRootBarrier,
 )
 
@@ -68,16 +68,16 @@ delta_L = deltaNL_to_deltaL(delta_NL)
 # ============================================================
 
 # Sheth-Tormen barrier and crossing model.
-barrier_ST = STBarrier()
+barrier_ST = ShethTormenBarrier()
 crossing_ST = ShethTormenFunction()
 
 # Press-Schechter barrier and crossing model.
-barrier_PS = PSBarrier()
+barrier_PS = PressSchechterBarrier()
 crossing_PS = PressSchechterFunction()
 
 # Square-root barrier and crossing model.
 barrier_SQR = SquareRootBarrier()
-crossing_SQR = SquareRootFunction(barrier=barrier_SQR)
+crossing_SQR = SquareRootFunction()
 
 # Barkana & Loeb model.
 crossing_B04 = BarkanaFunction()
