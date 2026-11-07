@@ -1,7 +1,7 @@
-
 import numpy as np
 from scipy.special import erfc
 
+from ..constants.cosmology import OMEGA_M, OMEGA_DE
 
 def sigma_density(R: float) -> float:
     """
@@ -87,3 +87,31 @@ def dsigma_density_dR(R: float) -> float:
     )
 
     return (dA_dlogR * B + A * dB_dlogR) / R
+
+
+def growth_suppression(z):
+    """Growth suppression factor in a matter + Lambda cosmology."""
+
+    Om_z = OMEGA_M * (1.0 + z)**3 / (
+        OMEGA_M * (1.0 + z)**3 + OMEGA_DE
+    )
+
+    Ode_z = OMEGA_DE / (
+        OMEGA_M * (1.0 + z)**3 + OMEGA_DE
+    )
+
+    return (
+        5.0 / (2.0 * (1.0 + z))
+        * Om_z
+        / (
+            Om_z**(4.0 / 7.0)
+            - Ode_z
+            + (1.0 + Om_z / 2.0) * (1.0 + Ode_z / 70.0)
+        )
+    )
+
+
+def growth_factor(z):
+    """Linear growth factor normalized to D(0) = 1."""
+
+    return growth_suppression(z) / growth_suppression(0.0)
