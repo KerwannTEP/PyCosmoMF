@@ -9,6 +9,7 @@ Provides tools for:
 
 from . import barriers
 from . import crossing_laws
+from . import halo_mass_functions
 from . import density
 from . import utils
 from . import constants
@@ -18,6 +19,7 @@ __version__ = "0.1.0"
 __all__ = [
     "barriers",
     "crossing_laws",
+    "halo_mass_functions",
     "density",
     "utils",
     "constants",

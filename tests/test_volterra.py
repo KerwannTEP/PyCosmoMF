@@ -6,10 +6,10 @@ import matplotlib.pyplot as plt
 
 from pycosmomf.barriers import SquareRootBarrier
 from pycosmomf.barriers import PressSchechterBarrier
-from pycosmomf.barriers import ShethTormenBarrier
+from pycosmomf.barriers.linear import LinearBarrier
 from pycosmomf.crossing_laws import SquareRootFunction
 from pycosmomf.crossing_laws import PressSchechterFunction
-from pycosmomf.crossing_laws import ShethTormenFunction
+from pycosmomf.crossing_laws.linear import LinearFunction
 from pycosmomf.utils import solve_volterra
 
 
@@ -110,14 +110,6 @@ def test_press_schechter_volterra():
         atol=5e-3,
         rtol=0.0,
     )
-    
-    
-import numpy as np
-
-from pycosmomf.barriers.linear import LinearBarrier
-from pycosmomf.crossing_laws.linear import LinearFunction
-from pycosmomf.utils.volterra_solver import solve_volterra
-
 
 def test_linear_volterra():
     S0 = 8.18
