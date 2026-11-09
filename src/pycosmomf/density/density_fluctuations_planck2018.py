@@ -8,22 +8,26 @@ from ..constants.cosmology import Cosmology, PLANCK2018
 
 def sigma_density(R: float) -> float:
     """
-    RMS density fluctuation sigma(R) as a function of smoothing radius R.
-    This is a fit of sigma(R) as calculated by CAMB using the data from Planck2018EE+BAO+SN.
-    It matches CAMB with an maximum absolute error of 0.01.
-    The interval of validity is [0.5 ckpc, 10 cGpc].
+    Evaluate the Planck 2018 RMS density fluctuation ``sigma(R)``.
 
-    NOTE: the fit is specific to the PLANCK2018 cosmology.
+    This fit reproduces CAMB results for Planck 2018 EE+BAO+SN with a maximum
+    absolute error of 0.01 over the comoving-radius interval from 0.5 kpc to
+    10 Gpc. It is specific to the ``PLANCK2018`` cosmology.
 
     Parameters
     ----------
     R : float
-        Smoothing radius. Must be strictly positive. In units of comoving Mpc.
+        Comoving smoothing radius in Mpc. Must be strictly positive.
 
     Returns
     -------
     float
-        RMS density fluctuation.
+        RMS density fluctuation at ``R``.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is not strictly positive.
     """
 
     if R <= 0.0:
@@ -44,19 +48,25 @@ def sigma_density(R: float) -> float:
 
 def dsigma_density_dR(R: float) -> float:
     """
-    Derivative of the RMS density fluctuation sigma(R) with respect to R.
-    This is the derivative of the fit of sigma(R) as calculated by CAMB using the data from Planck2018EE+BAO+SN.
-    The interval of validity is [0.5 ckpc, 10 cGpc].
+    Evaluate the radius derivative of the Planck 2018 RMS fluctuation fit.
+
+    The fit reproduces CAMB results for Planck 2018 EE+BAO+SN over the
+    comoving-radius interval from 0.5 kpc to 10 Gpc.
 
     Parameters
     ----------
     R : float
-        Smoothing radius in comoving Mpc. Must be strictly positive.
+        Comoving smoothing radius in Mpc. Must be strictly positive.
 
     Returns
     -------
     float
-        d sigma / dR, in comoving Mpc^-1.
+        Derivative ``d sigma / dR`` in inverse Mpc.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is not strictly positive.
     """
 
     if R <= 0.0:
@@ -95,29 +105,45 @@ def dsigma_density_dR(R: float) -> float:
 
 
 def growth_factor(z, cosmology: Cosmology = PLANCK2018):
-    """Linear growth factor normalized to D(0) = 1 (Planck 2018 by default)."""
+    """
+    Evaluate the linear growth factor normalized to ``D(0) = 1``.
+
+    Parameters
+    ----------
+    z : float or array-like
+        Redshift at which to evaluate the growth factor.
+    cosmology : Cosmology, default=PLANCK2018
+        Cosmology used in the growth calculation.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        Linear growth factor at ``z``.
+    """
     return cosmology.growth_factor(z)
 
 
 @dataclass(frozen=True)
 class Planck2018Fit:
     """
-    sigma(R) provider backed by the CAMB/Planck2018 fit above.
+    Density-fluctuation provider backed by the Planck 2018 CAMB fit.
 
-    Has the same interface as EH98PowerSpectrum (`cosmology`, `sigma`,
-    `dsigma_dR`), so it can be passed wherever a power spectrum is expected.
-    The fit is only valid for PLANCK2018, hence `cosmology` is fixed.
+    Provides the ``cosmology``, ``sigma``, ``dsigma_dR``, and ``growth_factor``
+    interface. The fit is specific to ``PLANCK2018``.
     """
 
     cosmology = PLANCK2018
 
     def sigma(self, R: float) -> float:
+        """Evaluate the RMS density fluctuation at comoving radius ``R`` in Mpc."""
         return sigma_density(R)
 
     def dsigma_dR(self, R: float) -> float:
+        """Evaluate ``d sigma / dR`` at ``R``, in inverse Mpc."""
         return dsigma_density_dR(R)
 
     def growth_factor(self, z):
+        """Evaluate the normalized linear growth factor at redshift ``z``."""
         return self.cosmology.growth_factor(z)
 
 

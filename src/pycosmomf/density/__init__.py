@@ -1,3 +1,5 @@
+"""Density fluctuations and linear power-spectrum calculations."""
+
 from .density_fluctuations_planck2018 import (
     sigma_density,
     dsigma_density_dR,

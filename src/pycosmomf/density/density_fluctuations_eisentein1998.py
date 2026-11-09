@@ -10,18 +10,35 @@ from ..constants.cosmology import Cosmology, YOSHIDA2003
 @dataclass(frozen=True)
 class EH98PowerSpectrum:
     """
-    Linear power spectrum P(k) = A k^{n_eff(k)} T^2(k) with the
-    Eisenstein & Hu (1998) no-wiggle transfer function (their Eqs. 26, 28-31).
+    Linear power spectrum using the Eisenstein & Hu (1998) no-wiggle transfer function.
 
-    The amplitude A is fixed by sigma(8/h Mpc) = sigma8, with n_s, sigma8,
-    Omega_m, Omega_b, h and T_CMB taken from `cosmology`.
-    n_eff(k) = n_s + 0.5 * dn_dlnk * ln(k / k0); the default has no running,
-    so P(k) ~ k T^2(k).
+    The spectrum is ``P(k) = A * k**n_eff(k) * T(k)**2``, where
+    ``n_eff(k) = n_s + 0.5 * dn_dlnk * ln(k / k0)``. Its amplitude is
+    normalized so that ``sigma(8 / h Mpc) = sigma8``. Cosmological parameters
+    are taken from ``cosmology``.
 
     The default cosmology is the Lambda-CDM model of Yoshida et al. (2003).
 
-    Units: k in comoving Mpc^-1, R in comoving Mpc (not Mpc/h), sigma(R)
-    linearly extrapolated to z = 0, as for `sigma_density`.
+    Parameters
+    ----------
+    cosmology : Cosmology, default=YOSHIDA2003
+        Cosmological parameters used to compute and normalize the spectrum.
+    dn_dlnk : float, default=0.0
+        Running of the spectral index with logarithmic wavenumber.
+    k0 : float, default=0.05
+        Pivot wavenumber for the running, in inverse Mpc.
+    lnk_min : float, default=log(1e-5)
+        Natural logarithm of the minimum wavenumber in the integration grid.
+    lnk_max : float, default=log(1e5)
+        Natural logarithm of the maximum wavenumber in the integration grid.
+    n_k : int, default=40000
+        Number of samples in the logarithmic wavenumber integration grid.
+
+    Notes
+    -----
+    Wavenumber ``k`` is in inverse comoving Mpc, and radius ``R`` is in
+    comoving Mpc (not Mpc/h). ``sigma(R)`` is linearly extrapolated to
+    redshift zero.
     """
 
     cosmology: Cosmology = YOSHIDA2003
@@ -33,31 +50,49 @@ class EH98PowerSpectrum:
 
     @property
     def omega_m(self) -> float:
+        """Return the matter density parameter of the cosmology."""
         return self.cosmology.omega_m
 
     @property
     def omega_b(self) -> float:
+        """Return the baryon density parameter of the cosmology."""
         return self.cosmology.omega_b
 
     @property
     def h(self) -> float:
+        """Return the dimensionless Hubble parameter of the cosmology."""
         return self.cosmology.h
 
     @property
     def n_s(self) -> float:
+        """Return the scalar spectral index of the cosmology."""
         return self.cosmology.n_s
 
     @property
     def sigma8(self) -> float:
+        """Return the cosmology's RMS fluctuation on 8 ``h**-1`` Mpc scales."""
         return self.cosmology.sigma8
 
     @property
     def t_cmb(self) -> float:
+        """Return the CMB temperature of the cosmology in kelvin."""
         return self.cosmology.t_cmb
 
     # ------------------------------ spectrum ---------------------------------
     def transfer(self, k):
-        """EH98 no-wiggle transfer function T(k); k in Mpc^-1."""
+        """
+        Evaluate the Eisenstein-Hu no-wiggle transfer function ``T(k)``.
+
+        Parameters
+        ----------
+        k : float or array-like
+            Wavenumber in inverse comoving Mpc.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Transfer function at ``k``.
+        """
 
         k = np.asarray(k, dtype=float)
 
@@ -100,7 +135,7 @@ class EH98PowerSpectrum:
     # --------------------------- top-hat window ------------------------------
     @staticmethod
     def _window(x):
-        """W(x) = 3 (sin x - x cos x) / x^3, with a series for small x."""
+        """Evaluate the spherical top-hat window, using a series near zero."""
 
         x = np.asarray(x, dtype=float)
         small = x < 1e-2
@@ -112,7 +147,7 @@ class EH98PowerSpectrum:
 
     @staticmethod
     def _dwindow(x):
-        """dW/dx, with a series for small x."""
+        """Evaluate the derivative of the spherical top-hat window."""
 
         x = np.asarray(x, dtype=float)
         small = x < 5e-2
@@ -153,12 +188,41 @@ class EH98PowerSpectrum:
 
     # ------------------------------- public API ------------------------------
     def power_spectrum(self, k):
-        """Normalized linear power spectrum P(k) at z = 0, in Mpc^3."""
+        """
+        Evaluate the normalized linear power spectrum at redshift zero.
+
+        Parameters
+        ----------
+        k : float or array-like
+            Wavenumber in inverse comoving Mpc.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Power spectrum in cubic Mpc.
+        """
 
         return self._norm * self._unnormalized_power(k)
 
     def sigma(self, R: float) -> float:
-        """RMS density fluctuation sigma(R); R in comoving Mpc."""
+        """
+        Evaluate the RMS density fluctuation ``sigma(R)``.
+
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+
+        Returns
+        -------
+        float
+            RMS density fluctuation at ``R``, extrapolated to redshift zero.
+
+        Raises
+        ------
+        ValueError
+            If ``R`` is not strictly positive.
+        """
 
         if R <= 0.0:
             raise ValueError("R must be positive.")
@@ -166,7 +230,24 @@ class EH98PowerSpectrum:
         return float(np.sqrt(self._norm * self._sigma2_unnormalized(R)))
 
     def dsigma_dR(self, R: float) -> float:
-        """d sigma / dR in comoving Mpc^-1."""
+        """
+        Evaluate the radius derivative of the RMS density fluctuation.
+
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+
+        Returns
+        -------
+        float
+            Derivative ``d sigma / dR`` in inverse Mpc.
+
+        Raises
+        ------
+        ValueError
+            If ``R`` is not strictly positive.
+        """
 
         if R <= 0.0:
             raise ValueError("R must be positive.")
@@ -176,7 +257,19 @@ class EH98PowerSpectrum:
         return self._norm * self._dsigma2_dR_unnormalized(R) / (2.0 * sigma)
 
     def growth_factor(self, z):
-        """Linear growth factor D(z)/D(0) for this cosmology."""
+        """
+        Evaluate the linear growth factor normalized to ``D(0) = 1``.
+
+        Parameters
+        ----------
+        z : float or array-like
+            Redshift at which to evaluate the growth factor.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Linear growth factor at ``z``.
+        """
 
         return self.cosmology.growth_factor(z)
 
