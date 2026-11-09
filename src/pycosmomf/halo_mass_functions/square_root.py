@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.square_root import SquareRootFunction
-from ..density.density_fluctuations_planck2018 import PLANCK2018_FIT
+from ..density import DEFAULT_POWER_SPECTRUM
 from ._types import _PowerSpectrumLike
 
 
@@ -19,14 +19,13 @@ class SquareRootHaloMassFunction:
     crossing : SquareRootFunction, default=SquareRootFunction()
         First-crossing law used to calculate conditional and unconditional
         mass functions.
-    power : power-spectrum provider, default=PLANCK2018_FIT
+    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
-        ``EH98PowerSpectrum`` supports a chosen cosmology; the Planck 2018 fit
-        is specific to Planck 2018.
+        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
     crossing: SquareRootFunction = SquareRootFunction()
-    power: _PowerSpectrumLike = PLANCK2018_FIT
+    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
 
     # ------------------------------ cosmology --------------------------------
     @property

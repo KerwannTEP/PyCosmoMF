@@ -1,10 +1,9 @@
 """Reproduce the Lambda-CDM curves in Barkana & Loeb (2004), Figure 4.
 
-The figure uses the Yoshida et al. (2003) cosmology, rather than the
-Planck-2018-specific ``sigma_density`` fit. This example uses the package's
-Eisenstein-Hu power spectrum and halo-mass-function classes. The power
-spectrum is tabulated and interpolated because evaluating its integral at
-every quadrature mass would be unnecessarily expensive.
+The figure uses the Yoshida et al. (2003) cosmology and the package's
+Eisenstein-Hu power spectrum with that cosmology. The power spectrum is
+tabulated and interpolated because evaluating its integral at every
+quadrature mass would be unnecessarily expensive.
 
 The simulation volume is a comoving 1 Mpc box with zero mean overdensity.
 The plotted curves are cosmic-mean Sheth-Tormen (ST01), extended
