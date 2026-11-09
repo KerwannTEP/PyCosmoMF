@@ -16,13 +16,34 @@ G_NEWTON = 4.30091727e-9   # Mpc (km/s)^2 / Msun
 @dataclass(frozen=True)
 class Cosmology:
     """
-    Background cosmology (matter + Lambda, optional curvature).
+    Matter-plus-dark-energy background cosmology with optional curvature.
 
-    Independent parameters are stored as physical densities (omega_x h^2)
-    where that is what the data constrain. Dark energy follows from closure:
-    Omega_DE = 1 - Omega_m - Omega_k.
+    Independent densities are stored as physical densities (``Omega_x h^2``).
+    Dark energy is determined by closure: ``Omega_de = 1 - Omega_m - Omega_k``.
 
-    Units: H0 in km/s/Mpc, distances in Mpc, densities in Msun/Mpc^3.
+    Parameters
+    ----------
+    h : float
+        Dimensionless Hubble parameter, where ``H0 = 100 h`` km/s/Mpc.
+    omega_b_h2 : float
+        Physical baryon density, ``Omega_b h**2``.
+    omega_m_h2 : float
+        Physical total matter density, ``Omega_m h**2``.
+    n_s : float
+        Scalar spectral index.
+    sigma8 : float
+        RMS density fluctuation in spheres of radius 8 ``h**-1`` Mpc.
+    omega_k : float, default=0.0
+        Curvature density parameter.
+    t_cmb : float, default=2.7255
+        CMB temperature in kelvin.
+    name : str, default=""
+        Optional name for the cosmology.
+
+    Notes
+    -----
+    The Hubble parameter is in km/s/Mpc, distances are in Mpc, and densities
+    are in solar masses per cubic Mpc.
     """
 
     h: float
@@ -47,7 +68,34 @@ class Cosmology:
         t_cmb: float = 2.7255,
         name: str = "",
     ) -> "Cosmology":
-        """Build from dimensionless density parameters Omega_m, Omega_b."""
+        """
+        Construct a cosmology from dimensionless density parameters.
+
+        Parameters
+        ----------
+        omega_m : float
+            Total matter density parameter, ``Omega_m``.
+        omega_b : float
+            Baryon density parameter, ``Omega_b``.
+        h : float
+            Dimensionless Hubble parameter.
+        n_s : float
+            Scalar spectral index.
+        sigma8 : float
+            RMS density fluctuation in spheres of radius 8 ``h**-1`` Mpc.
+        omega_k : float, default=0.0
+            Curvature density parameter.
+        t_cmb : float, default=2.7255
+            CMB temperature in kelvin.
+        name : str, default=""
+            Optional name for the cosmology.
+
+        Returns
+        -------
+        Cosmology
+            The cosmology with physical densities derived from the supplied
+            density parameters and ``h``.
+        """
         return cls(
             h=h,
             omega_b_h2=omega_b * h**2,
@@ -62,53 +110,68 @@ class Cosmology:
     # ------------------------- derived parameters ----------------------------
     @property
     def H0(self) -> float:
+        """Return the present-day Hubble parameter in km/s/Mpc."""
         return 100.0 * self.h
 
     @property
     def H0_mpc_inv(self) -> float:
+        """Return the present-day Hubble parameter divided by light speed.
+
+        The result is in inverse megaparsecs.
+        """
         return self.H0 / C_LIGHT
 
     @property
     def omega_m(self) -> float:
+        """Return the dimensionless total matter density parameter."""
         return self.omega_m_h2 / self.h**2
 
     @property
     def omega_b(self) -> float:
+        """Return the dimensionless baryon density parameter."""
         return self.omega_b_h2 / self.h**2
 
     @property
     def omega_c(self) -> float:
+        """Return the dimensionless cold dark matter density parameter."""
         return self.omega_m - self.omega_b
 
     @property
     def omega_c_h2(self) -> float:
+        """Return the physical cold dark matter density, ``Omega_c h**2``."""
         return self.omega_m_h2 - self.omega_b_h2
 
     @property
     def omega_de(self) -> float:
+        """Return the dark energy density parameter from the closure relation."""
         return 1.0 - self.omega_m - self.omega_k
 
     @property
     def omega_de_h2(self) -> float:
+        """Return the physical dark energy density, ``Omega_de h**2``."""
         return self.omega_de * self.h**2
 
     @property
     def baryon_fraction(self) -> float:
+        """Return the fraction of total matter in baryons."""
         return self.omega_b / self.omega_m
 
     @cached_property
     def rho_crit_0(self) -> float:
-        """Critical density today, Msun / Mpc^3."""
+        """Return the present-day critical density in solar masses per Mpc^3."""
         return 3.0 * self.H0**2 / (8.0 * math.pi * G_NEWTON)
 
     @property
     def rho_m_0(self) -> float:
-        """Mean comoving matter density, Msun / Mpc^3."""
+        """Return the present-day mean comoving matter density.
+
+        The result is in solar masses per cubic Mpc.
+        """
         return self.omega_m * self.rho_crit_0
 
     # ---------------------------- background ---------------------------------
     def E2(self, z):
-        """(H(z)/H0)^2."""
+        """Return the squared normalized Hubble parameter, ``(H(z) / H0)**2``."""
         z = np.asarray(z, dtype=float)
         a_inv = 1.0 + z
         return (
@@ -118,24 +181,38 @@ class Cosmology:
         )
 
     def E(self, z):
+        """Return the normalized Hubble parameter, ``H(z) / H0``."""
         return np.sqrt(self.E2(z))
 
     def H(self, z):
-        """Hubble parameter in km/s/Mpc."""
+        """Return the Hubble parameter at redshift ``z`` in km/s/Mpc."""
         return self.H0 * self.E(z)
 
     def omega_m_z(self, z):
+        """Return the matter density parameter at redshift ``z``."""
         z = np.asarray(z, dtype=float)
         return self.omega_m * (1.0 + z) ** 3 / self.E2(z)
 
     def omega_de_z(self, z):
+        """Return the dark energy density parameter at redshift ``z``."""
         return self.omega_de / self.E2(z)
 
     # ------------------------------ growth -----------------------------------
     def growth_suppression(self, z):
         """
-        Growth suppression g(z) = D(z)(1+z) (Carroll, Press & Turner 1992
-        fitting formula).
+        Return the growth suppression factor ``g(z) = D(z) * (1 + z)``.
+
+        Uses the Carroll, Press & Turner (1992) fitting formula.
+
+        Parameters
+        ----------
+        z : float or array-like
+            Redshift at which to evaluate the growth suppression factor.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Growth suppression factor at ``z``.
         """
         z = np.asarray(z, dtype=float)
         Om = self.omega_m_z(z)
@@ -148,10 +225,23 @@ class Cosmology:
         )
 
     def growth_factor(self, z):
-        """Linear growth factor normalized to D(0) = 1."""
+        """
+        Return the linear growth factor normalized to ``D(0) = 1``.
+
+        Parameters
+        ----------
+        z : float or array-like
+            Redshift at which to evaluate the growth factor.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Normalized linear growth factor at ``z``.
+        """
         return self.growth_suppression(z) / self.growth_suppression(0.0)
 
     def __str__(self) -> str:
+        """Return a concise summary of the cosmological parameters."""
         return (
             f"Cosmology({self.name or 'unnamed'}: h={self.h:.4f}, "
             f"Om={self.omega_m:.4f}, Ob={self.omega_b:.4f}, "
