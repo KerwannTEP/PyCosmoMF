@@ -1,3 +1,5 @@
+"""Tests for cosmological radius, mass, and overdensity conversions."""
+
 import math
 
 import pytest
@@ -10,7 +12,7 @@ IDS = [c.name for c in COSMOLOGIES]
 
 
 def _rho_m(cosmo):
-    """Mean comoving matter density, computed independently of rho_m_0."""
+    """Compute mean comoving matter density independently of ``rho_m_0``."""
     return cosmo.omega_m * cosmo.rho_crit_0
 
 
@@ -38,6 +40,7 @@ def test_M_to_R():
 
 @pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
 def test_R_to_M_explicit_cosmology(cosmo):
+    """Use the supplied cosmology when converting radius to mass."""
     R = 2.5
 
     expected = (4.0 * math.pi / 3.0) * _rho_m(cosmo) * R**3
@@ -47,6 +50,7 @@ def test_R_to_M_explicit_cosmology(cosmo):
 
 @pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
 def test_M_to_R_explicit_cosmology(cosmo):
+    """Use the supplied cosmology when converting mass to radius."""
     M = 1.0e10
 
     expected = (3.0 * M / (4.0 * math.pi * _rho_m(cosmo)))**(1.0 / 3.0)
@@ -55,6 +59,7 @@ def test_M_to_R_explicit_cosmology(cosmo):
 
 
 def test_default_cosmology_is_planck():
+    """Use Planck 2018 when no cosmology is supplied."""
     assert R_to_M(1.0) == R_to_M(1.0, PLANCK2018)
     assert M_to_R(1e12) == M_to_R(1e12, PLANCK2018)
 
@@ -95,13 +100,13 @@ def test_radius_mass_roundtrip(cosmo):
 
 @pytest.mark.parametrize("R", [0.0, -1.0, -100.0])
 def test_R_to_M_invalid(R):
-    """Test that non-positive radii raise ValueError."""
+    """Reject non-positive radii when converting to mass."""
     with pytest.raises(ValueError, match="R must be positive"):
         R_to_M(R)
 
 
 @pytest.mark.parametrize("M", [0.0, -1.0, -1e12])
 def test_M_to_R_invalid(M):
-    """Test that non-positive masses raise ValueError."""
+    """Reject non-positive masses when converting to radius."""
     with pytest.raises(ValueError, match="M must be positive"):
         M_to_R(M)

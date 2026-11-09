@@ -1,5 +1,5 @@
 
-"""Compare the square root first-crossing approximation with Volterra."""
+"""Compare Volterra solutions with analytical first-crossing models."""
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -14,7 +14,7 @@ from pycosmomf.utils import solve_volterra
 
 
 def test_square_root_volterra():
-   
+    """Compare square-root-barrier Volterra solutions to the series model."""
     # ------------------------------------------------------------
     # Parameters
     # ------------------------------------------------------------
@@ -63,7 +63,7 @@ def test_square_root_volterra():
     )
     
 def test_press_schechter_volterra():
-   
+    """Compare constant-barrier Volterra solutions to Press-Schechter."""
     # ------------------------------------------------------------
     # Parameters
     # ------------------------------------------------------------
@@ -112,6 +112,7 @@ def test_press_schechter_volterra():
     )
 
 def test_linear_volterra():
+    """Compare linear-barrier Volterra solutions to the analytical model."""
     S0 = 8.18
     S = 150.0
     nbS = 1000

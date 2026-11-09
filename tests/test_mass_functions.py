@@ -1,4 +1,4 @@
-# test exact fcoll against integrations
+"""Test collapsed fractions against integrals of first-crossing distributions."""
 
 import pytest
 from scipy.integrate import quad
@@ -8,7 +8,7 @@ from pycosmomf.crossing_laws import PressSchechterFunction
 from pycosmomf.crossing_laws import SquareRootFunction
 
 def test_linear_fcoll_conditional():
-    """Check that conditional fcoll is the integral of conditional f."""
+    """Match the conditional linear collapsed fraction to its integral."""
 
     function = LinearFunction()
 
@@ -30,7 +30,7 @@ def test_linear_fcoll_conditional():
 
 
 def test_linear_fcoll_unconditional():
-    """Check that unconditional fcoll is the integral of unconditional f."""
+    """Match the unconditional linear collapsed fraction to its integral."""
 
     function = LinearFunction()
 
@@ -50,7 +50,7 @@ def test_linear_fcoll_unconditional():
     
 
 def test_press_schechter_fcoll_conditional():
-    """Check that conditional fcoll is the integral of conditional f."""
+    """Match the conditional Press-Schechter collapsed fraction to its integral."""
 
     function = PressSchechterFunction()
 
@@ -72,7 +72,7 @@ def test_press_schechter_fcoll_conditional():
 
 
 def test_press_schechter_fcoll_unconditional():
-    """Check that unconditional fcoll is the integral of unconditional f."""
+    """Match the unconditional Press-Schechter collapsed fraction to its integral."""
 
     function = PressSchechterFunction()
 
@@ -92,7 +92,7 @@ def test_press_schechter_fcoll_unconditional():
     
 
 def test_square_root_fcoll_conditional():
-    """Check that conditional fcoll is the integral of conditional f."""
+    """Match the conditional square-root collapsed fraction to its integral."""
 
     function = SquareRootFunction()
 
@@ -120,7 +120,7 @@ def test_square_root_fcoll_conditional():
 
 
 def test_square_root_fcoll_unconditional():
-    """Check that unconditional fcoll is the integral of unconditional f."""
+    """Match the unconditional square-root collapsed fraction to its integral."""
 
     function = SquareRootFunction()
 
