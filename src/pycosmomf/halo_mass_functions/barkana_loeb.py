@@ -15,17 +15,20 @@ from ..density.density_fluctuations_planck2018 import (
 @dataclass(frozen=True)
 class BarkanaHaloMassFunction:
     """
-    Conditional Barkana-Loeb halo mass functions (no unconditional form).
+    Conditional Barkana–Loeb halo mass function.
 
     Parameters
     ----------
-    crossing
-        First-crossing law providing ``f`` (conditional only).
-    power
-        Source of sigma(R) and dsigma/dR. It also fixes the cosmology (and
-        hence the mean matter density), so both stay consistent. Either an
-        ``EH98PowerSpectrum`` for any cosmology, or the Planck 2018 CAMB fit
-        (default), which is only valid for Planck 2018.
+    crossing : BarkanaFunction, default=BarkanaFunction()
+        Conditional first-crossing law.
+    power : EH98PowerSpectrum or Planck2018Fit, default=PLANCK2018_FIT
+        Provider of ``sigma(R)`` and ``dsigma_dR`` and the associated
+        cosmology. Use ``EH98PowerSpectrum`` for a chosen cosmology or the
+        Planck 2018 fit, which is specific to Planck 2018.
+
+    Notes
+    -----
+    This model provides only the conditional mass function.
     """
 
     crossing: BarkanaFunction = BarkanaFunction()
@@ -34,19 +37,20 @@ class BarkanaHaloMassFunction:
     # ------------------------------ cosmology --------------------------------
     @property
     def cosmology(self) -> Cosmology:
+        """Return the cosmology associated with the power-spectrum provider."""
         return self.power.cosmology
 
     @property
     def rho_m(self) -> float:
-        """Mean comoving matter density, Msun / Mpc^3."""
+        """Return the mean comoving matter density in solar masses per Mpc^3."""
         return self.cosmology.rho_m_0
 
     def mass_to_radius(self, M: float) -> float:
-        """Comoving top-hat radius (Mpc) enclosing mass M (Msun)."""
+        """Return the comoving top-hat radius in Mpc enclosing mass ``M`` in solar masses."""
         return (3.0 * M / (4.0 * math.pi * self.rho_m)) ** (1.0 / 3.0)
 
     def _variance_and_derivative(self, M: float) -> tuple[float, float]:
-        """Return S(M) and dS/dM."""
+        """Return the variance ``S(M)`` and its mass derivative ``dS/dM``."""
 
         R = self.mass_to_radius(M)
 
@@ -79,7 +83,8 @@ class BarkanaHaloMassFunction:
         Returns
         -------
         float
-            Conditional number density per unit mass [Mpc^-3 Msun^-1].
+            Conditional number density per unit mass in
+            ``Mpc**-3 Msun**-1``.
         """
 
         S, dS_dM = self._variance_and_derivative(M)

@@ -1,4 +1,4 @@
-"""Mass functions."""
+"""Conditional and unconditional halo mass functions."""
 
 from .linear import LinearHaloMassFunction
 from .square_root import SquareRootHaloMassFunction
