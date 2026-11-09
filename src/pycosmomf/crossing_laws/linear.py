@@ -10,13 +10,39 @@ from ..barriers.linear import LinearBarrier
 @dataclass(frozen=True)
 class LinearFunction:
     """
-    Exact first-crossing distribution for a linear barrier.
+    Exact first-crossing distributions for a linear excursion-set barrier.
+
+    Parameters
+    ----------
+    barrier : LinearBarrier, default=LinearBarrier()
+        Barrier used to calculate the crossing distributions.
     """
 
     barrier: LinearBarrier = LinearBarrier()
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
-        """Conditional first-crossing distribution."""
+        """
+        Evaluate the conditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``delta0`` is not below the barrier at ``S0``.
+        """
 
         if S <= S0:
             return 0.0
@@ -39,7 +65,28 @@ class LinearFunction:
     def fcoll(
         self, S: float, S0: float, delta0: float
     ) -> float:
-        """Conditional collapsed fraction."""
+        """
+        Evaluate the conditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional collapsed fraction, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``delta0`` is not below the barrier at ``S0``.
+        """
 
         if S <= S0:
             return 0.0
@@ -60,7 +107,19 @@ class LinearFunction:
         return 0.5 * (term1 + term2)
 
     def f_unconditional(self, S: float) -> float:
-        """Unconditional first-crossing distribution."""
+        """
+        Evaluate the unconditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0
@@ -74,7 +133,19 @@ class LinearFunction:
         )
 
     def fcoll_unconditional(self, S: float) -> float:
-        """Unconditional collapsed fraction."""
+        """
+        Evaluate the unconditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed fraction, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0

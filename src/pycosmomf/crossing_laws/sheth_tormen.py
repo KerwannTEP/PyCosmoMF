@@ -11,19 +11,20 @@ from ..constants.numerical import DELTA_C
 @dataclass(frozen=True)
 class ShethTormenFunction:
     """
-    Sheth-Tormen (ST02) first-crossing approximation.
+    Sheth-Tormen (ST02) first-crossing and collapsed-fraction approximations.
 
-    Conditional first-crossing distribution:
-        ST02 expression with a Taylor expansion of the barrier.
+    The conditional first-crossing distribution uses a Taylor expansion of
+    the barrier. The conditional collapsed fraction combines a secant
+    approximation with a first-order curvature correction.
 
-    Unconditional first-crossing distribution:
-        Conditional expression evaluated at S0 = 0, delta0 = 0.
-
-    Conditional collapsed fraction:
-        Secant approximation + first-order quadratic-curvature correction.
-
-    Unconditional collapsed fraction:
-        Conditional expression evaluated at S0 = 0, delta0 = 0.
+    Parameters
+    ----------
+    barrier : ShethTormenBarrier, default=ShethTormenBarrier()
+        Barrier used to calculate the crossing distributions.
+    nmax : int, default=5
+        Highest derivative order used in the Taylor approximation.
+    p : float, default=0.3
+        Exponent parameter for the unconditional distribution.
     """
 
     barrier: ShethTormenBarrier = ShethTormenBarrier()
@@ -31,6 +32,14 @@ class ShethTormenFunction:
     p: float = 0.3
 
     def __post_init__(self):
+        """
+        Validate the Taylor order and exponent parameter.
+
+        Raises
+        ------
+        ValueError
+            If ``nmax < 0`` or ``p`` is outside ``[0, 0.5)``.
+        """
         if self.nmax < 0:
             raise ValueError("nmax must be non-negative.")
         
@@ -44,7 +53,23 @@ class ShethTormenFunction:
         S0: float,
         delta0: float,
     ) -> float:
-        """Conditional ST02 first-crossing distribution."""
+        """
+        Evaluate the conditional ST02 first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+        """
 
         if S <= S0:
             return 0.0
@@ -71,14 +96,27 @@ class ShethTormenFunction:
     f = __call__
 
     def f_unconditional(self, S: float) -> float:
-        """Unconditional ST02 first-crossing distribution."""
+        """
+        Evaluate the unconditional ST02 first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
 
         if S <= 0.0:
             return 0.0
         
+        Anorm = 1.0 / (1.0 + 2.0**(-self.p) * gamma(0.5 - self.p) / np.sqrt(np.pi))
         a = self.barrier.a
         
-        return (self.A_st01
+        return (Anorm
                 * np.sqrt(a / (2.0 * np.pi))
                 * (1.0 + (S / (a * DELTA_C**2))**self.p)
                 * DELTA_C / S**1.5
@@ -186,7 +224,26 @@ class ShethTormenFunction:
         S0: float,
         delta0: float,
     ) -> float:
-        """Conditional collapsed fraction: secant + curvature."""
+        """
+        Evaluate the conditional collapsed fraction.
+
+        Combines the secant-barrier approximation with a first-order
+        curvature correction.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional collapsed fraction, clipped to the interval [0, 1].
+        """
 
         L = S - S0
 
@@ -207,7 +264,19 @@ class ShethTormenFunction:
         return float(np.clip(Fsec + deltaF, 0.0, 1.0))
 
     def fcoll_unconditional(self, S: float) -> float:
-        """Unconditional collapsed fraction."""
+        """
+        Evaluate the unconditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed fraction, or zero when ``S <= 0``.
+        """
 
         if S <= 0.0:
             return 0.0
@@ -221,4 +290,3 @@ class ShethTormenFunction:
         Gnum = gammaincc(0.5 - self.p, u) * gamma(0.5 - self.p)
  
         return Anorm * (erfc(np.sqrt(u)) + 2.0**(-self.p) * Gnum / np.sqrt(np.pi))
-

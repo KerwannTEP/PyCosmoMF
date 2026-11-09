@@ -10,14 +10,41 @@ from ..constants.numerical import DELTA_C
 @dataclass(frozen=True)
 class PressSchechterFunction:
     """
-    Exact Press-Schechter first-crossing distribution
-    for a constant barrier B(S) = delta_c.
+    Exact first-crossing distributions for the constant Press-Schechter barrier.
+
+    The barrier is ``B(S) = delta_c``.
+
+    Parameters
+    ----------
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
     """
 
     delta_c: float = DELTA_C
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
-        """Conditional first-crossing distribution."""
+        """
+        Evaluate the conditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``delta0`` is not below ``delta_c``.
+        """
 
         if S <= S0:
             return 0.0
@@ -37,7 +64,28 @@ class PressSchechterFunction:
     f = __call__
 
     def fcoll(self, S: float, S0: float, delta0: float) -> float:
-        """Conditional collapsed fraction."""
+        """
+        Evaluate the conditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional collapsed fraction, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``delta0`` is not below ``delta_c``.
+        """
 
         if S <= S0:
             return 0.0
@@ -52,7 +100,19 @@ class PressSchechterFunction:
         return erfc(ddelta / np.sqrt(2.0 * dS))
 
     def f_unconditional(self, S: float) -> float:
-        """Unconditional first-crossing distribution."""
+        """
+        Evaluate the unconditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0
@@ -63,7 +123,19 @@ class PressSchechterFunction:
         )
 
     def fcoll_unconditional(self, S: float) -> float:
-        """Unconditional collapsed fraction."""
+        """
+        Evaluate the unconditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed fraction, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0

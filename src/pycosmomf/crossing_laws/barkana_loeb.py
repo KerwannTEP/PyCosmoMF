@@ -10,11 +10,22 @@ from ..constants.numerical import DELTA_C
 @dataclass(frozen=True)
 class BarkanaFunction:
     """
-    Barkana conditional first-crossing prescription (Barkana & Loeb 2004).
+    Barkana & Loeb (2004) conditional first-crossing prescription.
 
-    Uses the Sheth-Tormen (2001) unconditional first-crossing
-    distribution multiplied by the Press-Schechter conditional
-    to unconditional first-crossing ratio.
+    The conditional distribution is constructed from the Sheth-Tormen (2001)
+    unconditional distribution and the Press-Schechter conditional-to-
+    unconditional ratio.
+
+    Parameters
+    ----------
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
+    A : float, default=0.322
+        Sheth-Tormen (2001) normalization parameter.
+    a : float, default=0.75
+        Sheth-Tormen (2001) parameter.
+    q : float, default=0.3
+        Sheth-Tormen (2001) exponent parameter.
     """
 
     delta_c: float = DELTA_C
@@ -25,7 +36,19 @@ class BarkanaFunction:
     q: float = 0.3
 
     def log_f_st01(self, S: float) -> float:
-        """Logarithm of the unconditional ST01 distribution."""
+        """
+        Return the logarithm of the unconditional Sheth-Tormen (2001) distribution.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Logarithm of the unconditional first-crossing distribution.
+        """
 
         nu = self.delta_c / np.sqrt(S)
 
@@ -38,7 +61,29 @@ class BarkanaFunction:
         )
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
-        """Barkana conditional first-crossing distribution."""
+        """
+        Evaluate the conditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``S0 < 0``, ``S <= 0``, or
+            ``delta0 >= delta_c``.
+        """
 
         if S <= S0:
             return 0.0
@@ -74,7 +119,32 @@ class BarkanaFunction:
         epsabs: float = 1e-5,
         epsrel: float = 1e-5,
     ) -> float:
-        """Conditional collapsed mass fraction."""
+        """
+        Evaluate the conditional collapsed mass fraction by integration.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance.
+        delta0 : float
+            Initial overdensity.
+        epsabs : float, default=1e-5
+            Absolute tolerance for numerical integration.
+        epsrel : float, default=1e-5
+            Relative tolerance for numerical integration.
+
+        Returns
+        -------
+        float
+            Conditional collapsed mass fraction, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``S0 < 0`` or ``delta0 >= delta_c``.
+        """
 
         if S <= S0:
             return 0.0

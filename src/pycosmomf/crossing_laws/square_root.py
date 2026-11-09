@@ -61,16 +61,33 @@ _LIST_RATIO = (
 @dataclass(frozen=True)
 class SquareRootFunction:
     """
-    First-crossing distribution for the square-root barrier.
+    First-crossing distributions for the square-root excursion-set barrier.
 
-    Uses an eigenfunction expansion involving parabolic cylinder
-    functions D_lambda(w).
+    Uses an eigenfunction expansion involving parabolic cylinder functions
+    ``D_lambda(w)``. The expansion is implemented for ``beta = 0.5``.
+
+    Parameters
+    ----------
+    barrier : SquareRootBarrier, default=SquareRootBarrier()
+        Barrier used to calculate the crossing distributions.
+    nmax : int, default=21
+        Number of terms in the eigenfunction expansion. Must be between 1 and
+        the number of tabulated eigenvalues.
     """
 
     barrier: SquareRootBarrier = SquareRootBarrier()
     nmax: int = 21
 
     def __post_init__(self):
+        """
+        Validate the expansion order and supported barrier parameter.
+
+        Raises
+        ------
+        ValueError
+            If ``nmax`` is outside the available range or the barrier has
+            ``beta`` different from 0.5.
+        """
         if not 1 <= self.nmax <= len(_LIST_LAMBDA):
             raise ValueError(
                 f"nmax must be between 1 and {len(_LIST_LAMBDA)}."
@@ -83,7 +100,7 @@ class SquareRootFunction:
             )
 
     def _w(self, S0: float, delta0: float) -> float:
-        """Dimensionless argument of the parabolic cylinder functions."""
+        """Return the dimensionless parabolic-cylinder argument."""
 
         if S0 <= 0:
             raise ValueError("S0 must be strictly positive.")
@@ -98,7 +115,28 @@ class SquareRootFunction:
         S0: float,
         delta0: float,
     ) -> float:
-        """Conditional first-crossing distribution."""
+        """
+        Evaluate the conditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance; must be strictly positive.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            If ``S > S0`` and ``S0`` is not strictly positive.
+        """
 
         if S <= S0:
             return 0.0
@@ -131,7 +169,28 @@ class SquareRootFunction:
         S0: float,
         delta0: float,
     ) -> float:
-        """Conditional collapsed fraction."""
+        """
+        Evaluate the conditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Final density variance.
+        S0 : float
+            Initial density variance; must be strictly positive.
+        delta0 : float
+            Initial overdensity.
+
+        Returns
+        -------
+        float
+            Conditional collapsed fraction, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            If ``S > S0`` and ``S0`` is not strictly positive.
+        """
 
         if S <= S0:
             return 0.0
@@ -157,7 +216,19 @@ class SquareRootFunction:
         ) * value
 
     def f_unconditional(self, S: float) -> float:
-        """Unconditional first-crossing distribution."""
+        """
+        Evaluate the unconditional first-crossing distribution.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0
@@ -180,7 +251,19 @@ class SquareRootFunction:
         )
 
     def fcoll_unconditional(self, S: float) -> float:
-        """Unconditional collapsed fraction."""
+        """
+        Evaluate the unconditional collapsed fraction.
+
+        Parameters
+        ----------
+        S : float
+            Density variance.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed fraction, or zero when ``S <= 0``.
+        """
 
         if S <= 0:
             return 0.0
