@@ -1,10 +1,17 @@
-
 import math
 
 import pytest
 
 from pycosmomf.utils import R_to_M, M_to_R
-from pycosmomf.constants import RHO_CRIT_0, OMEGA_M
+from pycosmomf.constants import PLANCK2018, YOSHIDA2003
+
+COSMOLOGIES = [PLANCK2018, YOSHIDA2003]
+IDS = [c.name for c in COSMOLOGIES]
+
+
+def _rho_m(cosmo):
+    """Mean comoving matter density, computed independently of rho_m_0."""
+    return cosmo.omega_m * cosmo.rho_crit_0
 
 
 # ------------------------------------------------------------
@@ -12,43 +19,72 @@ from pycosmomf.constants import RHO_CRIT_0, OMEGA_M
 # ------------------------------------------------------------
 
 def test_R_to_M():
-    """Test conversion from comoving radius to enclosed mass."""
+    """Test conversion from comoving radius to enclosed mass (default: Planck)."""
     R = 1.0
-    rho_m = RHO_CRIT_0 * OMEGA_M
 
-    expected = (4.0 * math.pi / 3.0) * rho_m * R**3
+    expected = (4.0 * math.pi / 3.0) * _rho_m(PLANCK2018) * R**3
 
     assert R_to_M(R) == pytest.approx(expected, rel=1e-12)
 
 
 def test_M_to_R():
-    """Test conversion from enclosed mass to comoving radius."""
+    """Test conversion from enclosed mass to comoving radius (default: Planck)."""
     M = 1.0e12
-    rho_m = RHO_CRIT_0 * OMEGA_M
 
-    expected = (3.0 * M / (4.0 * math.pi * rho_m))**(1.0 / 3.0)
+    expected = (3.0 * M / (4.0 * math.pi * _rho_m(PLANCK2018)))**(1.0 / 3.0)
 
     assert M_to_R(M) == pytest.approx(expected, rel=1e-12)
 
 
-def test_mass_radius_roundtrip():
+@pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
+def test_R_to_M_explicit_cosmology(cosmo):
+    R = 2.5
+
+    expected = (4.0 * math.pi / 3.0) * _rho_m(cosmo) * R**3
+
+    assert R_to_M(R, cosmo) == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
+def test_M_to_R_explicit_cosmology(cosmo):
+    M = 1.0e10
+
+    expected = (3.0 * M / (4.0 * math.pi * _rho_m(cosmo)))**(1.0 / 3.0)
+
+    assert M_to_R(M, cosmo) == pytest.approx(expected, rel=1e-12)
+
+
+def test_default_cosmology_is_planck():
+    assert R_to_M(1.0) == R_to_M(1.0, PLANCK2018)
+    assert M_to_R(1e12) == M_to_R(1e12, PLANCK2018)
+
+
+def test_cosmology_changes_conversion():
+    """Different mean densities must give different masses/radii."""
+    assert R_to_M(1.0, YOSHIDA2003) != pytest.approx(R_to_M(1.0, PLANCK2018), rel=1e-3)
+    assert M_to_R(1e12, YOSHIDA2003) != pytest.approx(M_to_R(1e12, PLANCK2018), rel=1e-3)
+
+
+@pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
+def test_mass_radius_roundtrip(cosmo):
     """Test consistency of the two inverse conversions."""
     radii = [0.01, 0.1, 1.0, 10.0, 100.0]
 
     for R in radii:
-        M = R_to_M(R)
-        R_back = M_to_R(M)
+        M = R_to_M(R, cosmo)
+        R_back = M_to_R(M, cosmo)
 
         assert R_back == pytest.approx(R, rel=1e-12)
 
 
-def test_radius_mass_roundtrip():
+@pytest.mark.parametrize("cosmo", COSMOLOGIES, ids=IDS)
+def test_radius_mass_roundtrip(cosmo):
     """Test consistency of the two inverse conversions."""
     masses = [1e8, 1e10, 1e12, 1e14, 1e16]
 
     for M in masses:
-        R = M_to_R(M)
-        M_back = R_to_M(R)
+        R = M_to_R(M, cosmo)
+        M_back = R_to_M(R, cosmo)
 
         assert M_back == pytest.approx(M, rel=1e-12)
 
