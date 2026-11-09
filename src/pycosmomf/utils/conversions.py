@@ -13,14 +13,18 @@ def R_to_M(R: float, cosmology: Cosmology = PLANCK2018) -> float:
     ----------
     R : float
         Comoving radius in Mpc.
-    cosmology : Cosmology, optional
+    cosmology : Cosmology, default=PLANCK2018
         Background cosmology, which sets the mean matter density.
-        Defaults to Planck 2018.
 
     Returns
     -------
     float
         Enclosed mass in solar masses.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is not strictly positive.
     """
     if R <= 0.0:
         raise ValueError("R must be positive.")
@@ -36,14 +40,18 @@ def M_to_R(M: float, cosmology: Cosmology = PLANCK2018) -> float:
     ----------
     M : float
         Enclosed mass in solar masses.
-    cosmology : Cosmology, optional
+    cosmology : Cosmology, default=PLANCK2018
         Background cosmology, which sets the mean matter density.
-        Defaults to Planck 2018.
 
     Returns
     -------
     float
         Comoving radius in Mpc.
+
+    Raises
+    ------
+    ValueError
+        If ``M`` is not strictly positive.
     """
     if M <= 0.0:
         raise ValueError("M must be positive.")
@@ -65,6 +73,11 @@ def deltaNL_to_deltaL(delta_nl: float) -> float:
     -------
     float
         Linearly extrapolated overdensity.
+
+    Raises
+    ------
+    ValueError
+        If ``delta_nl`` is less than or equal to -1.
     """
     if delta_nl <= -1.0:
         raise ValueError("delta_nl must be greater than -1.")

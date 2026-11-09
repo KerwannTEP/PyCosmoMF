@@ -7,7 +7,7 @@ import numpy as np
 
 
 class _BarrierLike(Protocol):
-    """Interface required by the Volterra solver."""
+    """Barrier interface required by the Volterra solver."""
 
     def __call__(self, S: float) -> float:
         ...
@@ -17,7 +17,7 @@ class _BarrierLike(Protocol):
 
 
 def _P(delta: float, S: float, delta_i: float, S_i: float) -> float:
-    """Gaussian transition probability density."""
+    """Evaluate the Gaussian transition density between two variance points."""
     dS = S - S_i
 
     if dS <= 0.0:
@@ -34,7 +34,7 @@ def _Psi_volterra(
     S_p: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Volterra integral kernel Psi(S, S')."""
+    """Evaluate the Volterra integral kernel ``Psi(S, S_p)``."""
     if S == S_p:
         return 0.0
 
@@ -58,7 +58,7 @@ def _Psi0_volterra(
     delta0: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Inhomogeneous term Psi(S, S0)."""
+    """Evaluate the inhomogeneous Volterra term ``Psi(S, S0)``."""
     B_S = barrier(S)
 
     tP0 = _P(B_S, S, delta0, S0)
@@ -89,9 +89,10 @@ def solve_volterra(
     delta0 : float
         Initial overdensity.
     barrier : BarrierLike
-        Barrier object implementing __call__(S) and derivative(S).
-    nbS : int, optional
-        Number of grid points, including S0 and S.
+        Callable barrier implementing ``barrier(S)`` and
+        ``barrier.derivative(S)``.
+    nbS : int, default=100
+        Number of equally spaced variance-grid points, including both endpoints.
 
     Returns
     -------
@@ -100,7 +101,12 @@ def solve_volterra(
     listfS : ndarray
         Conditional first-crossing distribution f(S | S0, delta0).
     listF : ndarray
-        Cumulative first-crossing distribution.
+        Cumulative first-crossing distribution integrated from ``S0``.
+
+    Raises
+    ------
+    ValueError
+        If ``S0 < 0``, ``S <= S0``, or ``nbS < 2``.
     """
     if S0 < 0.0:
         raise ValueError("S0 must be non-negative.")

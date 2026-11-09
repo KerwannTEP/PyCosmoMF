@@ -1,4 +1,4 @@
-"""Internal numerical utilities."""
+"""Cosmological conversions and numerical solvers."""
 
 from .conversions import (
     R_to_M,
