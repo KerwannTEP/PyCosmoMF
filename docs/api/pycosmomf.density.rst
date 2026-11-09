@@ -12,14 +12,6 @@ pycosmomf.density.density\_fluctuations\_eisentein1998 module
    :undoc-members:
    :show-inheritance:
 
-pycosmomf.density.density\_fluctuations\_planck2018 module
-----------------------------------------------------------
-
-.. automodule:: pycosmomf.density.density_fluctuations_planck2018
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 Module contents
 ---------------
 

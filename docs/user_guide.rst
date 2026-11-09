@@ -24,10 +24,12 @@ To work from a source checkout, install the package in editable mode:
 Choosing a cosmology
 --------------------
 
-The halo-mass-function classes use the Planck 2018 density-fluctuation fit by
-default. To use a different cosmology, create an ``EH98PowerSpectrum`` with
-that cosmology and pass it as the ``power`` provider. For example, the
-repository includes a Yoshida et al. (2003) preset:
+The density functions and halo-mass-function classes use the Eisenstein-Hu
+(1998) no-wiggle power spectrum with Planck 2018 parameters by default.
+``sigma_density(R)`` and ``dsigma_density_dR(R)`` evaluate that default
+provider. To use another cosmology, create an ``EH98PowerSpectrum`` with that
+cosmology and pass it as the ``power`` provider. For example, the repository
+includes a Yoshida et al. (2003) preset:
 
 .. code-block:: python
 
@@ -36,17 +38,16 @@ repository includes a Yoshida et al. (2003) preset:
 
    power = EH98PowerSpectrum(YOSHIDA2003)
 
-The Planck fit and Eisenstein–Hu power spectrum use comoving radii in Mpc.
-The custom power spectrum and the halo-mass-function object share the same
-cosmology, so their mean matter density and variance calculations remain
-consistent.
+All density providers use comoving radii in Mpc. The power spectrum and
+halo-mass-function object share the same cosmology, so their mean matter
+density and variance calculations remain consistent.
 
 Unconditional halo mass function
 --------------------------------
 
 The following example evaluates the Press–Schechter differential halo mass
 function at a mass of :math:`10^{12}\,M_\odot` using the default Planck 2018
-power provider:
+Eisenstein-Hu power provider:
 
 .. code-block:: python
 

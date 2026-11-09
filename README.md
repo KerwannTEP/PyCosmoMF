@@ -20,7 +20,7 @@ documentation, build it locally using the instructions below.
   unconditional forms where supported.
 - **Collapsed mass fractions:** analytic/model-based calculations and a
   numerical Volterra integral-equation solver.
-- **Cosmology and density fluctuations:** Planck 2018 density-variance fit,
+- **Cosmology and density fluctuations:** Planck 2018-normalized
   Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
   Planck 2018 and Yoshida 2003 cosmology presets.
 - **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
@@ -46,8 +46,9 @@ To install from a source checkout in editable mode, see
 
 ## Getting started
 
-The density-fluctuation fit uses Planck 2018 parameters by default. The
-smoothing radius is comoving and measured in Mpc:
+The default density-fluctuation provider is the Eisenstein–Hu (1998)
+no-wiggle power spectrum normalized to Planck 2018 parameters. The smoothing
+radius is comoving and measured in Mpc:
 
 ```python
 from pycosmomf.density import sigma_density
@@ -58,8 +59,8 @@ print(f"sigma({radius} Mpc) = {sigma:.4f}")
 ```
 
 Create a Press–Schechter halo mass function and evaluate its unconditional
-differential abundance. The default power provider is the Planck 2018 fit;
-the returned abundance is in ``Mpc^-3 Msun^-1``:
+differential abundance. By default it uses the Planck 2018 Eisenstein–Hu
+power spectrum; the returned abundance is in ``Mpc^-3 Msun^-1``:
 
 ```python
 from pycosmomf.halo_mass_functions import PressSchechterHaloMassFunction
@@ -87,7 +88,7 @@ dndM_conditional = mass_function.dndM_conditional(
 print(f"conditional dn/dM = {dndM_conditional:.4e} Mpc^-3 Msun^-1")
 ```
 
-To use the Eisenstein–Hu power spectrum with a chosen cosmology, pass it to
+To use the Eisenstein–Hu power spectrum with another cosmology, pass it to
 the halo-mass-function class. For example, the package includes a Yoshida
 et al. (2003) preset:
 
