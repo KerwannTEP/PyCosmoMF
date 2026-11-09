@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from math import factorial
 
 import numpy as np
-from scipy.special import erfc
+from scipy.special import erfc, gamma, gammaincc
 
 from ..barriers.sheth_tormen import ShethTormenBarrier
-
+from ..constants.numerical import DELTA_C
 
 @dataclass(frozen=True)
 class ShethTormenFunction:
@@ -28,10 +28,15 @@ class ShethTormenFunction:
 
     barrier: ShethTormenBarrier = ShethTormenBarrier()
     nmax: int = 5
+    p: float = 0.3
 
     def __post_init__(self):
         if self.nmax < 0:
             raise ValueError("nmax must be non-negative.")
+        
+        if not 0.0 <= self.p < 0.5:
+            raise ValueError("p must satisfy 0 <= p < 1/2.")
+
 
     def __call__(
         self,
@@ -70,8 +75,16 @@ class ShethTormenFunction:
 
         if S <= 0.0:
             return 0.0
+        
+        a = self.barrier.a
+        
+        return (self.A_st01
+                * np.sqrt(a / (2.0 * np.pi))
+                * (1.0 + (S / (a * DELTA_C**2))**self.p)
+                * DELTA_C / S**1.5
+                * np.exp(-a * DELTA_C**2 / (2.0 * S)))
+            
 
-        return self(S, 0.0, 0.0)
 
     def _fcoll_secant(
         self,
@@ -198,5 +211,14 @@ class ShethTormenFunction:
 
         if S <= 0.0:
             return 0.0
+ 
+        a = self.barrier.a
+ 
+        Anorm = 1.0 / (1.0 + 2.0**(-self.p) * gamma(0.5 - self.p) / np.sqrt(np.pi))
+        u = a * DELTA_C**2 / (2.0 * S)
+ 
+        # Gamma(1/2 - p, u): upper incomplete gamma, unregularized
+        Gnum = gammaincc(0.5 - self.p, u) * gamma(0.5 - self.p)
+ 
+        return Anorm * (erfc(np.sqrt(u)) + 2.0**(-self.p) * Gnum / np.sqrt(np.pi))
 
-        return self.fcoll(S, 0.0, 0.0)
