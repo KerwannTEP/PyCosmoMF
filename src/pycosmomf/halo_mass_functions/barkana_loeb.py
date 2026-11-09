@@ -5,11 +5,8 @@ from dataclasses import dataclass
 
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.barkana_loeb import BarkanaFunction
-from ..density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
-from ..density.density_fluctuations_planck2018 import (
-    PLANCK2018_FIT,
-    Planck2018Fit,
-)
+from ..density.density_fluctuations_planck2018 import PLANCK2018_FIT
+from ._types import _PowerSpectrumLike
 
 
 @dataclass(frozen=True)
@@ -21,10 +18,10 @@ class BarkanaHaloMassFunction:
     ----------
     crossing : BarkanaFunction, default=BarkanaFunction()
         Conditional first-crossing law.
-    power : EH98PowerSpectrum or Planck2018Fit, default=PLANCK2018_FIT
-        Provider of ``sigma(R)`` and ``dsigma_dR`` and the associated
-        cosmology. Use ``EH98PowerSpectrum`` for a chosen cosmology or the
-        Planck 2018 fit, which is specific to Planck 2018.
+    power : power-spectrum provider, default=PLANCK2018_FIT
+        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
+        ``EH98PowerSpectrum`` supports a chosen cosmology; the Planck 2018 fit
+        is specific to Planck 2018.
 
     Notes
     -----
@@ -32,7 +29,7 @@ class BarkanaHaloMassFunction:
     """
 
     crossing: BarkanaFunction = BarkanaFunction()
-    power: EH98PowerSpectrum | Planck2018Fit = PLANCK2018_FIT
+    power: _PowerSpectrumLike = PLANCK2018_FIT
 
     # ------------------------------ cosmology --------------------------------
     @property
