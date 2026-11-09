@@ -1,34 +1,57 @@
-
 """Press-Schechter halo mass functions."""
 
+import math
 from dataclasses import dataclass
 
-from ..constants.cosmology import RHO_CRIT_0, OMEGA_M
+from ..constants.cosmology import Cosmology
 from ..crossing_laws.press_schechter import PressSchechterFunction
-from ..density.density_fluctuations import (
-    sigma_density,
-    dsigma_density_dR,
+from ..density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
+from ..density.density_fluctuations_planck2018 import (
+    PLANCK2018_FIT,
+    Planck2018Fit,
 )
-from ..utils import M_to_R
-
-
-RHO_M = RHO_CRIT_0 * OMEGA_M
 
 
 @dataclass(frozen=True)
 class PressSchechterHaloMassFunction:
-    """Conditional and unconditional Press-Schechter halo mass functions."""
+    """
+    Conditional and unconditional Press-Schechter halo mass functions.
+
+    Parameters
+    ----------
+    crossing
+        First-crossing law providing ``f`` and ``f_unconditional``.
+    power
+        Source of sigma(R) and dsigma/dR. It also fixes the cosmology (and
+        hence the mean matter density), so both stay consistent. Either an
+        ``EH98PowerSpectrum`` for any cosmology, or the Planck 2018 CAMB fit
+        (default), which is only valid for Planck 2018.
+    """
 
     crossing: PressSchechterFunction = PressSchechterFunction()
+    power: EH98PowerSpectrum | Planck2018Fit = PLANCK2018_FIT
 
-    @staticmethod
-    def _variance_and_derivative(M: float) -> tuple[float, float]:
+    # ------------------------------ cosmology --------------------------------
+    @property
+    def cosmology(self) -> Cosmology:
+        return self.power.cosmology
+
+    @property
+    def rho_m(self) -> float:
+        """Mean comoving matter density, Msun / Mpc^3."""
+        return self.cosmology.rho_m_0
+
+    def mass_to_radius(self, M: float) -> float:
+        """Comoving top-hat radius (Mpc) enclosing mass M (Msun)."""
+        return (3.0 * M / (4.0 * math.pi * self.rho_m)) ** (1.0 / 3.0)
+
+    def _variance_and_derivative(self, M: float) -> tuple[float, float]:
         """Return S(M) and dS/dM."""
 
-        R = M_to_R(M)
+        R = self.mass_to_radius(M)
 
-        sigma = sigma_density(R)
-        dsigma_dR = dsigma_density_dR(R)
+        sigma = self.power.sigma(R)
+        dsigma_dR = self.power.dsigma_dR(R)
 
         S = sigma**2
         dS_dM = 2.0 * sigma * dsigma_dR * R / (3.0 * M)
@@ -54,7 +77,7 @@ class PressSchechterHaloMassFunction:
 
         f = self.crossing.f_unconditional(S)
 
-        return RHO_M / M * f * abs(dS_dM)
+        return self.rho_m / M * f * abs(dS_dM)
 
     def dndM_conditional(
         self,
@@ -77,8 +100,7 @@ class PressSchechterHaloMassFunction:
         Returns
         -------
         float
-            Conditional number density per unit mass
-            [Mpc^-3 Msun^-1].
+            Conditional number density per unit mass [Mpc^-3 Msun^-1].
         """
 
         S, dS_dM = self._variance_and_derivative(M)
@@ -86,4 +108,4 @@ class PressSchechterHaloMassFunction:
 
         f = self.crossing.f(S, S0, delta0)
 
-        return RHO_M / M * f * abs(dS_dM)
+        return self.rho_m / M * f * abs(dS_dM)

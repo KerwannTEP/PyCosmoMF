@@ -1,12 +1,11 @@
-
 """Cosmological conversions between radius, mass and overdensity."""
 
 import math
 
-from ..constants import RHO_CRIT_0, OMEGA_M, DELTA_C
+from ..constants import Cosmology, PLANCK2018, DELTA_C
 
 
-def R_to_M(R: float) -> float:
+def R_to_M(R: float, cosmology: Cosmology = PLANCK2018) -> float:
     """
     Convert a comoving spherical radius into enclosed total matter mass.
 
@@ -14,6 +13,9 @@ def R_to_M(R: float) -> float:
     ----------
     R : float
         Comoving radius in Mpc.
+    cosmology : Cosmology, optional
+        Background cosmology, which sets the mean matter density.
+        Defaults to Planck 2018.
 
     Returns
     -------
@@ -23,12 +25,10 @@ def R_to_M(R: float) -> float:
     if R <= 0.0:
         raise ValueError("R must be positive.")
 
-    rho_m = RHO_CRIT_0 * OMEGA_M
-
-    return (4.0 * math.pi / 3.0) * rho_m * R**3
+    return (4.0 * math.pi / 3.0) * cosmology.rho_m_0 * R**3
 
 
-def M_to_R(M: float) -> float:
+def M_to_R(M: float, cosmology: Cosmology = PLANCK2018) -> float:
     """
     Convert an enclosed total matter mass into a comoving spherical radius.
 
@@ -36,6 +36,9 @@ def M_to_R(M: float) -> float:
     ----------
     M : float
         Enclosed mass in solar masses.
+    cosmology : Cosmology, optional
+        Background cosmology, which sets the mean matter density.
+        Defaults to Planck 2018.
 
     Returns
     -------
@@ -45,9 +48,7 @@ def M_to_R(M: float) -> float:
     if M <= 0.0:
         raise ValueError("M must be positive.")
 
-    rho_m = RHO_CRIT_0 * OMEGA_M
-
-    return (3.0 * M / (4.0 * math.pi * rho_m))**(1.0 / 3.0)
+    return (3.0 * M / (4.0 * math.pi * cosmology.rho_m_0))**(1.0 / 3.0)
 
 
 def deltaNL_to_deltaL(delta_nl: float) -> float:
