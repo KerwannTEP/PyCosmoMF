@@ -125,10 +125,10 @@ Run the test suite from the repository root:
 python -m pytest
 ```
 
-Build the Sphinx documentation locally (install `sphinx` and
-`sphinx-rtd-theme` first):
+Install Sphinx and its theme, then build the documentation locally:
 
 ```bash
+python -m pip install sphinx sphinx-rtd-theme
 sphinx-build -W -b html docs docs/_build/html
 ```
 
