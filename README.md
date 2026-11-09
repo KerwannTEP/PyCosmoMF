@@ -15,21 +15,21 @@ It provides tools to study the formation of dark matter haloes through analytica
   - Square-root barrier
 
 - **First-crossing distributions**
-  - Analytical first-crossing solutions
+  - Press–Schechter, linear, Sheth–Tormen, square-root, and Barkana–Loeb models
   - Conditional and unconditional distributions
-  - Numerical solutions using Volterra integral equations
+  - Numerical solutions using a Volterra integral-equation solver
 
 - **Collapsed mass fractions**
   - Conditional and unconditional collapsed fractions
-  - Analytical and numerical calculations
+  - Model-based and numerical calculations
 
 - **Cosmological density fluctuations**
-  - Density variance as a function of smoothing radius
-  - Radius–mass conversions
+  - Planck 2018 density-variance fit and Eisenstein–Hu power-spectrum implementation
+  - Growth-factor calculations and radius–mass conversions
+  - Planck 2018 and Yoshida 2003 cosmology presets
 
 - **Mass functions**
-  - Conditional and unconditional halo mass functions
-  - Multiple excursion-set prescriptions
+  - Conditional and unconditional halo mass functions for a few model prescriptions
 
 ## Requirements
 
@@ -169,13 +169,17 @@ PyCosmoMF/
 │   └── workflows/
 │       └── tests.yml
 ├── examples/
+│   ├── fcoll/
+│   ├── halo_mass_functions/
+│   ├── sigma/
+│   └── volterra/
 ├── src/
 │   └── pycosmomf/
 │       ├── barriers/
 │       ├── constants/
 │       ├── crossing_laws/
 │       ├── density/
-│       ├── mass_functions/
+│       ├── halo_mass_functions/
 │       └── utils/
 ├── tests/
 ├── LICENSE
