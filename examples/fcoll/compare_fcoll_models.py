@@ -9,31 +9,36 @@ from pycosmomf.barriers import (
     ShethTormenBarrier,
     SquareRootBarrier,
 )
+from pycosmomf.constants import YOSHIDA2003
 from pycosmomf.crossing_laws import (
     BarkanaFunction,
     PressSchechterFunction,
     ShethTormenFunction,
     SquareRootFunction,
 )
-from pycosmomf.density import growth_factor, sigma_density
-from pycosmomf.utils import M_to_R, deltaNL_to_deltaL, solve_volterra
+from pycosmomf.density import EH98PowerSpectrum, growth_factor
+from pycosmomf.utils import M_to_R, solve_volterra
 
 # ============================================================
 # Parameters
 # ============================================================
 
-M_min = 1.0e8       # Minimum halo mass [Msun]
-R0 = 1.0            # Comoving smoothing radius [Mpc]
-delta_NL = 2.0      # Nonlinear overdensity
+COSMO = YOSHIDA2003
+POWER_SPECTRUM = EH98PowerSpectrum(COSMO)
+L_BOX = 1.0          # Comoving box length [Mpc]
+M_BOX = COSMO.rho_m_0 * L_BOX**3
+M_min = 7.0e5        # Minimum halo mass [Msun]
+delta_L = 0.0         # Zero mean overdensity in the box
 
-zmin = 0.0
+zmin = 14.0
 zmax = 30.0
-nbz = 50
+nbz = 33
 nbS = 1000
 
 max_workers = None  # None uses the available CPU cores.
 
 listz = np.linspace(zmin, zmax, nbz)
+R0 = M_to_R(M_BOX, COSMO)
 
 
 # ============================================================
@@ -42,14 +47,11 @@ listz = np.linspace(zmin, zmax, nbz)
 
 # Convert minimum halo mass to comoving smoothing radius.
 # M_to_R uses the total matter density.
-R_min = M_to_R(M_min)
+R_min = M_to_R(M_min, COSMO)
 
 # Variance at z = 0.
-S_min = sigma_density(R_min)**2
-S0 = sigma_density(R0)**2
-
-# Convert nonlinear overdensity into linear overdensity.
-delta_L = deltaNL_to_deltaL(delta_NL)
+S_min = POWER_SPECTRUM.sigma(R_min)**2
+S0 = POWER_SPECTRUM.sigma(R0)**2
 
 
 # ============================================================
@@ -78,7 +80,7 @@ crossing_B04 = BarkanaFunction()
 def compute_all_fcoll(z):
     """Compute all conditional collapsed fractions at redshift z."""
 
-    Dz = growth_factor(z)
+    Dz = growth_factor(z, COSMO)
 
     S0_z = S0 * Dz**2
     S_z = S_min * Dz**2
@@ -261,8 +263,9 @@ def main():
     ax.set_ylabel(r"$f_{\mathrm{coll}}$")
 
     ax.set_title(
-        rf"$R_0={R0:.2f}\,\mathrm{{cMpc}},"
-        rf"\quad \delta_L={delta_L:.2f}$"
+        rf"$M_\min={M_min:.1e}\,M_\odot,"
+        rf"\quad L_\mathrm{{box}}={L_BOX:.1f}\,\mathrm{{cMpc}},"
+        rf"\quad \delta_L={delta_L:.1f}$"
     )
 
     ax.legend(loc="lower left", fontsize=9)

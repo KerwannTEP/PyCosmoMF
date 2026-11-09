@@ -1,13 +1,12 @@
 
 """Compare the ST first-crossing approximation with Volterra."""
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 from pycosmomf.barriers import ShethTormenBarrier
 from pycosmomf.crossing_laws import ShethTormenFunction
 from pycosmomf.utils import solve_volterra
-
 
 # ------------------------------------------------------------
 # Parameters

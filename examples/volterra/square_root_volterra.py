@@ -1,13 +1,12 @@
 
 """Compare the square root first-crossing approximation with Volterra."""
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 from pycosmomf.barriers import SquareRootBarrier
 from pycosmomf.crossing_laws import SquareRootFunction
 from pycosmomf.utils import solve_volterra
-
 
 # ------------------------------------------------------------
 # Parameters
