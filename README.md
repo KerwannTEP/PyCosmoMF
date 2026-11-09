@@ -133,7 +133,7 @@ sphinx-build -W -b html docs docs/_build/html
 ```
 
 Then open `docs/_build/html/index.html` in a browser. The documentation
-sources are in [docs/](docs/).
+sources are in [docs/](docs/). It can also be access via [GitHub Pages](https://kerwanntep.github.io/PyCosmoMF/).
 
 ## License
 
