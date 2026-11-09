@@ -2,34 +2,30 @@
 
 [![Tests](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml/badge.svg)](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml)
 
-**PyCosmoMF** is a Python package for cosmological mass functions and excursion-set theory.
+**PyCosmoMF** is a Python package for cosmological halo mass functions and
+excursion-set theory. It provides analytic and numerical tools to study
+dark-matter halo formation.
 
-It provides tools to study the formation of dark matter haloes through analytical and numerical approaches, including excursion-set barriers, first-crossing distributions, and conditional and unconditional mass functions.
+For installation and a guided introduction, see the [user guide](docs/user_guide.rst).
+The API reference is generated from the package documentation; its Sphinx
+source index is [modules.rst](docs/api/modules.rst). To view the rendered
+documentation, build it locally using the instructions below.
 
 ## Features
 
-- **Excursion-set barriers**
-  - Press–Schechter barrier
-  - Linear barrier
-  - Sheth–Tormen barrier
-  - Square-root barrier
-
-- **First-crossing distributions**
-  - Press–Schechter, linear, Sheth–Tormen, square-root, and Barkana–Loeb models
-  - Conditional and unconditional distributions
-  - Numerical solutions using a Volterra integral-equation solver
-
-- **Collapsed mass fractions**
-  - Conditional and unconditional collapsed fractions
-  - Model-based and numerical calculations
-
-- **Cosmological density fluctuations**
-  - Planck 2018 density-variance fit and Eisenstein–Hu power-spectrum implementation
-  - Growth-factor calculations and radius–mass conversions
-  - Planck 2018 and Yoshida 2003 cosmology presets
-
-- **Mass functions**
-  - Conditional and unconditional halo mass functions for a few model prescriptions
+- **Excursion-set barriers:** Press–Schechter, linear, Sheth–Tormen, and
+  square-root.
+- **First-crossing distributions:** Press–Schechter, linear, Sheth–Tormen,
+  square-root, and Barkana–Loeb prescriptions, with conditional and
+  unconditional forms where supported.
+- **Collapsed mass fractions:** analytic/model-based calculations and a
+  numerical Volterra integral-equation solver.
+- **Cosmology and density fluctuations:** Planck 2018 density-variance fit,
+  Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
+  Planck 2018 and Yoshida 2003 cosmology presets.
+- **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
+  square-root, and Barkana–Loeb. Barkana–Loeb currently provides a
+  conditional mass function only.
 
 ## Requirements
 
@@ -39,154 +35,106 @@ It provides tools to study the formation of dark matter haloes through analytica
 
 ## Installation
 
-PyCosmoMF can be installed directly from [PyPI](https://pypi.org/project/PyCosmoMF/) using pip:
+Install the published package from PyPI:
 
 ```bash
-pip install PyCosmoMF
+python -m pip install PyCosmoMF
 ```
 
-Alternatively, use:
+To install from a source checkout in editable mode, see
+[Development](#development).
 
-```bash
-pip3 install PyCosmoMF
-```
+## Getting started
 
-To upgrade to the latest version:
-
-```bash
-pip install --upgrade PyCosmoMF
-```
-
-To install a specific version:
-
-```bash
-pip install PyCosmoMF==0.1.0
-```
-
-### Importing the package
-
-Once installed, import PyCosmoMF in Python:
-
-```python
-import pycosmomf
-```
-
-## Usage
-
-### Density variance
-
-The density variance can be evaluated as a function of the comoving smoothing radius \(R\), expressed in Mpc:
+The density-fluctuation fit uses Planck 2018 parameters by default. The
+smoothing radius is comoving and measured in Mpc:
 
 ```python
 from pycosmomf.density import sigma_density
 
-R = 8.0  # Comoving radius in Mpc
-sigma = sigma_density(R)
-
-print(sigma)
+radius = 8.0
+sigma = sigma_density(radius)
+print(f"sigma({radius} Mpc) = {sigma:.4f}")
 ```
 
-### Excursion-set calculations
-
-The package provides different barrier prescriptions and their associated first-crossing distributions.
-
-For example, the Press–Schechter first-crossing distribution can be evaluated using:
+Create a Press–Schechter halo mass function and evaluate its unconditional
+differential abundance. The default power provider is the Planck 2018 fit;
+the returned abundance is in ``Mpc^-3 Msun^-1``:
 
 ```python
-from pycosmomf.crossing_laws import PressSchechterFunction
+from pycosmomf.halo_mass_functions import PressSchechterHaloMassFunction
 
-crossing = PressSchechterFunction()
+mass_function = PressSchechterHaloMassFunction()
+mass = 1.0e12  # Msun
 
-S = 10.0
-S0 = 1.0
-delta0 = 0.2
-
-f = crossing.f(S, S0, delta0)
-fcoll = crossing.fcoll(S, S0, delta0)
-
-print("First-crossing distribution:", f)
-print("Collapsed fraction:", fcoll)
+dndM = mass_function.dndM_unconditional(mass)
+print(f"dn/dM = {dndM:.4e} Mpc^-3 Msun^-1")
 ```
 
-Here, \(S\) denotes the variance of the density field and \(\delta_0\) the initial overdensity at variance \(S_0\).
+For a conditional mass function, provide the halo mass, conditioning-region
+mass, and linearly extrapolated overdensity:
 
-## Development and testing
+```python
+halo_mass = 1.0e10  # Msun
+region_mass = 1.0e12  # Msun
+delta0 = 0.2
 
-### Getting the source code
+dndM_conditional = mass_function.dndM_conditional(
+    halo_mass,
+    region_mass,
+    delta0,
+)
+print(f"conditional dn/dM = {dndM_conditional:.4e} Mpc^-3 Msun^-1")
+```
 
-Clone the GitHub repository:
+To use the Eisenstein–Hu power spectrum with a chosen cosmology, pass it to
+the halo-mass-function class. For example, the package includes a Yoshida
+et al. (2003) preset:
+
+```python
+from pycosmomf.constants import YOSHIDA2003
+from pycosmomf.density import EH98PowerSpectrum
+from pycosmomf.halo_mass_functions import PressSchechterHaloMassFunction
+
+power = EH98PowerSpectrum(YOSHIDA2003)
+mass_function = PressSchechterHaloMassFunction(power=power)
+```
+
+## Examples
+
+Runnable scripts are organized by topic in [examples/](examples/):
+
+- [Collapsed fractions](examples/fcoll/)
+- [Halo mass functions](examples/halo_mass_functions/)
+- [Density variance](examples/sigma/)
+- [Volterra solver](examples/volterra/)
+
+## Development
+
+Clone the repository and install the package with development dependencies:
 
 ```bash
 git clone https://github.com/KerwannTEP/PyCosmoMF.git
 cd PyCosmoMF
+python -m pip install -e ".[dev]"
 ```
 
-### Installing development dependencies
-
-Install the package in editable mode together with its development dependencies:
-
-```bash
-pip install -e ".[dev]"
-```
-
-This installs PyCosmoMF directly from the source code, allowing modifications to take effect without reinstalling the package.
-
-### Running the tests
-
-The test suite uses [pytest](https://docs.pytest.org/).
-
-Run all tests from the repository root:
+Run the test suite from the repository root:
 
 ```bash
 python -m pytest
 ```
 
-For a more detailed output:
+Build the Sphinx documentation locally (install `sphinx` and
+`sphinx-rtd-theme` first):
 
 ```bash
-python -m pytest -v
+sphinx-build -W -b html docs docs/_build/html
 ```
 
-To generate a code coverage report:
-
-```bash
-python -m pytest --cov=pycosmomf --cov-report=term-missing
-```
-
-### Continuous integration
-
-PyCosmoMF uses [GitHub Actions](https://github.com/features/actions) to automatically run the test suite whenever changes are pushed to the repository or a pull request is opened.
-
-The workflow installs the package and its development dependencies, executes the tests, and reports the results and code coverage.
-
-The status of the latest test runs is displayed by the badge at the top of this README.
-
-## Project structure
-
-```text
-PyCosmoMF/
-├── .github/
-│   └── workflows/
-│       └── tests.yml
-├── examples/
-│   ├── fcoll/
-│   ├── halo_mass_functions/
-│   ├── sigma/
-│   └── volterra/
-├── src/
-│   └── pycosmomf/
-│       ├── barriers/
-│       ├── constants/
-│       ├── crossing_laws/
-│       ├── density/
-│       ├── halo_mass_functions/
-│       └── utils/
-├── tests/
-├── LICENSE
-├── README.md
-└── pyproject.toml
-```
+Then open `docs/_build/html/index.html` in a browser. The documentation
+sources are in [docs/](docs/).
 
 ## License
 
-This project is distributed under the license specified in the [LICENSE](LICENSE) file.
+PyCosmoMF is distributed under the terms specified in [LICENSE](LICENSE).
