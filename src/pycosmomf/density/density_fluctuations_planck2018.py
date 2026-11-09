@@ -1,7 +1,10 @@
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.special import erfc
 
-from ..constants.cosmology import OMEGA_M, OMEGA_DE
+from ..constants.cosmology import Cosmology, PLANCK2018
+
 
 def sigma_density(R: float) -> float:
     """
@@ -9,6 +12,8 @@ def sigma_density(R: float) -> float:
     This is a fit of sigma(R) as calculated by CAMB using the data from Planck2018EE+BAO+SN.
     It matches CAMB with an maximum absolute error of 0.01.
     The interval of validity is [0.5 ckpc, 10 cGpc].
+
+    NOTE: the fit is specific to the PLANCK2018 cosmology.
 
     Parameters
     ----------
@@ -89,29 +94,31 @@ def dsigma_density_dR(R: float) -> float:
     return (dA_dlogR * B + A * dB_dlogR) / R
 
 
-def growth_suppression(z):
-    """Growth suppression factor in a matter + Lambda cosmology."""
-
-    Om_z = OMEGA_M * (1.0 + z)**3 / (
-        OMEGA_M * (1.0 + z)**3 + OMEGA_DE
-    )
-
-    Ode_z = OMEGA_DE / (
-        OMEGA_M * (1.0 + z)**3 + OMEGA_DE
-    )
-
-    return (
-        5.0 / (2.0 * (1.0 + z))
-        * Om_z
-        / (
-            Om_z**(4.0 / 7.0)
-            - Ode_z
-            + (1.0 + Om_z / 2.0) * (1.0 + Ode_z / 70.0)
-        )
-    )
+def growth_factor(z, cosmology: Cosmology = PLANCK2018):
+    """Linear growth factor normalized to D(0) = 1 (Planck 2018 by default)."""
+    return cosmology.growth_factor(z)
 
 
-def growth_factor(z):
-    """Linear growth factor normalized to D(0) = 1."""
+@dataclass(frozen=True)
+class Planck2018Fit:
+    """
+    sigma(R) provider backed by the CAMB/Planck2018 fit above.
 
-    return growth_suppression(z) / growth_suppression(0.0)
+    Has the same interface as EH98PowerSpectrum (`cosmology`, `sigma`,
+    `dsigma_dR`), so it can be passed wherever a power spectrum is expected.
+    The fit is only valid for PLANCK2018, hence `cosmology` is fixed.
+    """
+
+    cosmology = PLANCK2018
+
+    def sigma(self, R: float) -> float:
+        return sigma_density(R)
+
+    def dsigma_dR(self, R: float) -> float:
+        return dsigma_density_dR(R)
+
+    def growth_factor(self, z):
+        return self.cosmology.growth_factor(z)
+
+
+PLANCK2018_FIT = Planck2018Fit()
