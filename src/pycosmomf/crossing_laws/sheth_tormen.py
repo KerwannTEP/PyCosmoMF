@@ -6,7 +6,6 @@ import numpy as np
 from scipy.special import erfc, gamma, gammaincc
 
 from ..barriers.sheth_tormen import ShethTormenBarrier
-from ..constants.numerical import DELTA_C
 
 @dataclass(frozen=True)
 class ShethTormenFunction:
@@ -115,12 +114,13 @@ class ShethTormenFunction:
         
         Anorm = 1.0 / (1.0 + 2.0**(-self.p) * gamma(0.5 - self.p) / np.sqrt(np.pi))
         a = self.barrier.a
+        delta_c = self.barrier.delta_c
         
         return (Anorm
                 * np.sqrt(a / (2.0 * np.pi))
-                * (1.0 + (S / (a * DELTA_C**2))**self.p)
-                * DELTA_C / S**1.5
-                * np.exp(-a * DELTA_C**2 / (2.0 * S)))
+                * (1.0 + (S / (a * delta_c**2))**self.p)
+                * delta_c / S**1.5
+                * np.exp(-a * delta_c**2 / (2.0 * S)))
             
 
 
@@ -284,7 +284,7 @@ class ShethTormenFunction:
         a = self.barrier.a
  
         Anorm = 1.0 / (1.0 + 2.0**(-self.p) * gamma(0.5 - self.p) / np.sqrt(np.pi))
-        u = a * DELTA_C**2 / (2.0 * S)
+        u = a * self.barrier.delta_c**2 / (2.0 * S)
  
         # Gamma(1/2 - p, u): upper incomplete gamma, unregularized
         Gnum = gammaincc(0.5 - self.p, u) * gamma(0.5 - self.p)
