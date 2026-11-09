@@ -3,10 +3,23 @@
 import numpy as np
 import pytest
 
-from pycosmomf.constants.cosmology import Cosmology, PLANCK2018, YOSHIDA2003
-from pycosmomf.density import sigma_density, dsigma_density_dR
-from pycosmomf.density import growth_factor as planck_growth_factor
+from pycosmomf.constants.cosmology import PLANCK2018, YOSHIDA2003, Cosmology
+from pycosmomf.density import (
+    DEFAULT_POWER_SPECTRUM,
+    dsigma_density_dR,
+    sigma_density,
+)
+from pycosmomf.density import (
+    growth_factor as planck_growth_factor,
+)
 from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
+from pycosmomf.halo_mass_functions import (
+    BarkanaHaloMassFunction,
+    LinearHaloMassFunction,
+    PressSchechterHaloMassFunction,
+    ShethTormenHaloMassFunction,
+    SquareRootHaloMassFunction,
+)
 
 COSMOLOGIES = [PLANCK2018, YOSHIDA2003]
 IDS = [c.name for c in COSMOLOGIES]
@@ -17,44 +30,6 @@ RADII = np.logspace(np.log10(5e-4), np.log10(1e4), 100)
 def _finite_difference(func, R, eps):
     """Estimate a function's derivative at ``R`` with a centered difference."""
     return (func(R * (1 + eps)) - func(R * (1 - eps))) / (2 * eps * R)
-
-
-# --------------------------- Planck 2018 CAMB fit ----------------------------
-class TestPlanckFit:
-    """Tests for the Planck 2018 CAMB density-fluctuation fit."""
-
-    def test_sigma8_normalization(self):
-        """Match the Planck ``sigma8`` normalization at ``R = 8/h`` Mpc."""
-
-        assert sigma_density(8.0 / PLANCK2018.h) == pytest.approx(
-            PLANCK2018.sigma8, rel=1e-2
-        )
-
-    def test_dsigma_dR(self):
-        """Match the analytic radius derivative to finite differences."""
-
-        for R in RADII:
-            numerical = _finite_difference(sigma_density, R, 1e-5)
-            analytical = dsigma_density_dR(R)
-
-            assert analytical == pytest.approx(numerical, rel=1e-5, abs=1e-10)
-
-    @pytest.mark.parametrize("bad_R", [0.0, -1.0])
-    def test_rejects_nonpositive_R(self, bad_R):
-        """Reject non-positive radii in the fit and its derivative."""
-        with pytest.raises(ValueError):
-            sigma_density(bad_R)
-
-        with pytest.raises(ValueError):
-            dsigma_density_dR(bad_R)
-
-    def test_growth_factor_matches_cosmology(self):
-        """Match the Planck fit growth factor to the cosmology implementation."""
-        z = np.array([0.0, 1.0, 10.0, 30.0])
-
-        np.testing.assert_allclose(
-            planck_growth_factor(z), PLANCK2018.growth_factor(z)
-        )
 
 
 # ------------------------- Eisenstein & Hu (1998) ----------------------------
@@ -128,6 +103,49 @@ class TestEH98:
             ps.dsigma_dR(bad_R)
 
 
+def test_eh98_default_cosmology_is_planck2018():
+    """Use Planck 2018 when no cosmology is supplied."""
+    assert EH98PowerSpectrum().cosmology is PLANCK2018
+
+
+def test_default_density_functions_use_planck_eh98():
+    """Use the default Planck-normalized EH98 provider for public functions."""
+    assert DEFAULT_POWER_SPECTRUM.cosmology is PLANCK2018
+
+    for R in (0.01, 8.0, 100.0):
+        assert sigma_density(R) == pytest.approx(DEFAULT_POWER_SPECTRUM.sigma(R))
+        assert dsigma_density_dR(R) == pytest.approx(
+            DEFAULT_POWER_SPECTRUM.dsigma_dR(R)
+        )
+
+    for bad_R in (0.0, -1.0):
+        with pytest.raises(ValueError):
+            sigma_density(bad_R)
+        with pytest.raises(ValueError):
+            dsigma_density_dR(bad_R)
+
+
+def test_growth_factor_matches_planck_cosmology():
+    """Use Planck growth by default in the density module."""
+    z = np.array([0.0, 1.0, 10.0, 30.0])
+    np.testing.assert_allclose(planck_growth_factor(z), PLANCK2018.growth_factor(z))
+
+
+@pytest.mark.parametrize(
+    "mass_function_class",
+    [
+        LinearHaloMassFunction,
+        PressSchechterHaloMassFunction,
+        ShethTormenHaloMassFunction,
+        SquareRootHaloMassFunction,
+        BarkanaHaloMassFunction,
+    ],
+)
+def test_halo_mass_functions_use_default_planck_eh98(mass_function_class):
+    """Use the default Planck EH98 provider in every halo-mass-function class."""
+    assert mass_function_class().power is DEFAULT_POWER_SPECTRUM
+
+
 def test_eh98_power_law_slope_changes_with_ns():
     """Verify that a larger spectral index increases small-scale power."""
 
@@ -138,20 +156,6 @@ def test_eh98_power_law_slope_changes_with_ns():
 
     # same sigma8 by construction, so compare a much smaller scale
     assert blue.sigma(0.01) > base.sigma(0.01)
-
-
-# ------------------------------ cross-checks ---------------------------------
-def test_eh98_vs_camb_fit_planck():
-    """
-    Compare the Planck CAMB fit and sigma8-normalized EH98 spectrum.
-
-    Allow for the quoted fit error and the approximation in the EH98 spectrum.
-    """
-
-    ps = EH98PowerSpectrum(PLANCK2018)
-
-    for R in np.logspace(-1, 2, 10):    # 0.1 - 100 Mpc
-        assert ps.sigma(R) == pytest.approx(sigma_density(R), rel=0.10)
 
 
 # ----------------------------- Cosmology class -------------------------------

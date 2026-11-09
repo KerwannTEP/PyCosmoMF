@@ -2,32 +2,21 @@
 
 from concurrent.futures import ProcessPoolExecutor
 
-import numpy as np
 import matplotlib.pyplot as plt
-
-from pycosmomf.constants import DELTA_C
-
-from pycosmomf.utils import (
-    M_to_R,
-    deltaNL_to_deltaL,
-    solve_volterra,
-)
-
-from pycosmomf.density import sigma_density, growth_factor
+import numpy as np
 
 from pycosmomf.barriers import (
     ShethTormenBarrier,
-    PressSchechterBarrier,
     SquareRootBarrier,
 )
-
 from pycosmomf.crossing_laws import (
-    ShethTormenFunction,
-    PressSchechterFunction,
-    SquareRootFunction,
     BarkanaFunction,
+    PressSchechterFunction,
+    ShethTormenFunction,
+    SquareRootFunction,
 )
-
+from pycosmomf.density import growth_factor, sigma_density
+from pycosmomf.utils import M_to_R, deltaNL_to_deltaL, solve_volterra
 
 # ============================================================
 # Parameters
@@ -67,12 +56,11 @@ delta_L = deltaNL_to_deltaL(delta_NL)
 # First-crossing models
 # ============================================================
 
-# Sheth-Tormen barrier and crossing model.
+# Sheth-Tormen barrier and collapsed-fraction approximation.
 barrier_ST = ShethTormenBarrier()
 crossing_ST = ShethTormenFunction()
 
-# Press-Schechter barrier and crossing model.
-barrier_PS = PressSchechterBarrier()
+# Press-Schechter crossing model.
 crossing_PS = PressSchechterFunction()
 
 # Square-root barrier and crossing model.
@@ -96,13 +84,7 @@ def compute_all_fcoll(z):
     S_z = S_min * Dz**2
 
     if S_z <= S0_z:
-        return (
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-        )
+        return (0.0,) * 5
 
     # --------------------------------------------------------
     # Press-Schechter 1974
@@ -127,7 +109,7 @@ def compute_all_fcoll(z):
 
     fcoll_ST02_V = listF_ST[-1]
 
-    # Fitting prescription.
+    # Secant-barrier approximation with a curvature correction.
     fcoll_ST02 = crossing_ST.fcoll(
         S_z, S0_z, delta_L
     )
@@ -181,7 +163,7 @@ def main():
     models = [
         "PS74",
         "ST02_V",
-        "ST02_fit",
+        "ST02_approx",
         "SQR_V",
         "B04",
     ]
@@ -201,7 +183,7 @@ def main():
             np.concatenate([
                 results["PS74"],
                 results["ST02_V"],
-                results["ST02_fit"],
+                results["ST02_approx"],
                 results["SQR_V"],
                 results["B04"],
             ])
@@ -216,7 +198,7 @@ def main():
                 np.concatenate([
                     results["PS74"],
                     results["ST02_V"],
-                    results["ST02_fit"],
+                    results["ST02_approx"],
                     results["SQR_V"],
                     results["B04"],
                 ])
@@ -248,9 +230,9 @@ def main():
 
     ax.plot(
         listz,
-        results["ST02_fit"] + epsilon,
+        results["ST02_approx"] + epsilon,
         color="red",
-        label="ST02 (fit)",
+        label="ST02 (approximation)",
     )
 
     ax.plot(

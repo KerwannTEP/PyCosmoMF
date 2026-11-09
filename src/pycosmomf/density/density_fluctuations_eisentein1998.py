@@ -4,7 +4,7 @@ from functools import cached_property
 import numpy as np
 from scipy.integrate import trapezoid
 
-from ..constants.cosmology import Cosmology, YOSHIDA2003
+from ..constants.cosmology import PLANCK2018, Cosmology
 
 
 @dataclass(frozen=True)
@@ -17,11 +17,11 @@ class EH98PowerSpectrum:
     normalized so that ``sigma(8 / h Mpc) = sigma8``. Cosmological parameters
     are taken from ``cosmology``.
 
-    The default cosmology is the Lambda-CDM model of Yoshida et al. (2003).
+    The default cosmology is Planck 2018.
 
     Parameters
     ----------
-    cosmology : Cosmology, default=YOSHIDA2003
+    cosmology : Cosmology, default=PLANCK2018
         Cosmological parameters used to compute and normalize the spectrum.
     dn_dlnk : float, default=0.0
         Running of the spectral index with logarithmic wavenumber.
@@ -41,7 +41,7 @@ class EH98PowerSpectrum:
     redshift zero.
     """
 
-    cosmology: Cosmology = YOSHIDA2003
+    cosmology: Cosmology = PLANCK2018
     dn_dlnk: float = 0.0
     k0: float = 0.05           # pivot of the running, in Mpc^-1
     lnk_min: float = float(np.log(1e-5))
@@ -272,21 +272,3 @@ class EH98PowerSpectrum:
         """
 
         return self.cosmology.growth_factor(z)
-
-
-
-# # Yoshida et al. (2003) models
-# YOSHIDA_LCDM = EH98PowerSpectrum()
-# YOSHIDA_RSI = EH98PowerSpectrum(n_s=0.93, dn_dlnk=-0.03, k0=0.05)
-
-
-# def sigma_density_eh98(R: float) -> float:
-#     """sigma(R) for the Yoshida et al. LCDM model (EH98 no-wiggle, n_s = 1)."""
-
-#     return YOSHIDA_LCDM.sigma(R)
-
-
-# def dsigma_density_eh98_dR(R: float) -> float:
-#     """d sigma / dR for the Yoshida et al. LCDM model, in comoving Mpc^-1."""
-
-#     return YOSHIDA_LCDM.dsigma_dR(R)
