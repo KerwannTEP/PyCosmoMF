@@ -8,6 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      PYCOSMOMF_REQUIRE_CAMB: "1"
 
     steps:
       # Get the repository source code
@@ -28,13 +30,14 @@ jobs:
           ls -la src/pycosmomf
 
           python -m pip install --upgrade pip
-          python -m pip install -v -e ".[dev]"
+          python -m pip install -v -e ".[dev,camb]"
 
       # Check that the package is installed correctly
       - name: Check package installation
         run: |
           python -m pip show PyCosmoMF
           python -c "import pycosmomf; print(pycosmomf.__file__)"
+          python -c "import camb; print(f'CAMB {camb.__version__}')"
 
       # Run tests and measure coverage
       - name: Run tests

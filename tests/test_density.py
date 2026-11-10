@@ -1,5 +1,6 @@
 """Tests for cosmology, density-fluctuation fits, and power spectra."""
 
+import os
 import sys
 from types import SimpleNamespace
 
@@ -259,6 +260,8 @@ def computed_camb_power_spectrum():
     try:
         return CAMBPowerSpectrum()
     except (ImportError, OSError) as exc:
+        if os.environ.get("PYCOSMOMF_REQUIRE_CAMB") == "1":
+            pytest.fail(f"CAMB is required but unavailable in this environment: {exc}")
         pytest.skip(f"CAMB is unavailable in this environment: {exc}")
 
 
