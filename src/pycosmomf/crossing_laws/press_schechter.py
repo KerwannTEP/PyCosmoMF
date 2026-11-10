@@ -39,20 +39,12 @@ class PressSchechterFunction:
         -------
         float
             Conditional first-crossing distribution, or zero when ``S <= S0``.
-
-        Raises
-        ------
-        ValueError
-            When ``S > S0``, if ``delta0`` is not below ``delta_c``.
         """
 
         if S <= S0:
             return 0.0
 
         ddelta = self.delta_c - delta0
-
-        if ddelta <= 0:
-            raise ValueError("Requires delta0 < delta_c.")
 
         dS = S - S0
 
@@ -80,20 +72,12 @@ class PressSchechterFunction:
         -------
         float
             Conditional collapsed fraction, or zero when ``S <= S0``.
-
-        Raises
-        ------
-        ValueError
-            When ``S > S0``, if ``delta0`` is not below ``delta_c``.
         """
 
         if S <= S0:
             return 0.0
 
         ddelta = self.delta_c - delta0
-
-        if ddelta <= 0:
-            raise ValueError("Requires delta0 < delta_c.")
 
         dS = S - S0
 

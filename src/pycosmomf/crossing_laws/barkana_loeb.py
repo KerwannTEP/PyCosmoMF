@@ -81,8 +81,12 @@ class BarkanaFunction:
         Raises
         ------
         ValueError
-            When ``S > S0``, if ``S0 < 0``, ``S <= 0``, or
-            ``delta0 >= delta_c``.
+            When ``S > S0``, if ``S0 < 0`` or ``S <= 0``.
+
+        Notes
+        -----
+        For ``delta0 >= delta_c``, the conditional formula is evaluated as
+        its signed algebraic continuation.
         """
 
         if S <= S0:
@@ -94,20 +98,22 @@ class BarkanaFunction:
         if S <= 0:
             raise ValueError("Requires S > 0.")
 
-        if delta0 >= self.delta_c:
-            raise ValueError("Requires delta0 < delta_c.")
+        # if delta0 >= self.delta_c:
+        #     raise ValueError("Requires delta0 < delta_c.")
 
         dS = S - S0
         ddelta = self.delta_c - delta0
+        if ddelta == 0:
+            return 0.0
 
         log_ratio = (
-            np.log(ddelta / self.delta_c)
+            np.log(abs(ddelta / self.delta_c))
             + 1.5 * (np.log(S) - np.log(dS))
             - ddelta**2 / (2.0 * dS)
             + self.delta_c**2 / (2.0 * S)
         )
 
-        return np.exp(self.log_f_st01(S) + log_ratio)
+        return float(np.sign(ddelta) * np.exp(self.log_f_st01(S) + log_ratio))
     
     f = __call__
 

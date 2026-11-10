@@ -37,11 +37,6 @@ class LinearFunction:
         -------
         float
             Conditional first-crossing distribution, or zero when ``S <= S0``.
-
-        Raises
-        ------
-        ValueError
-            When ``S > S0``, if ``delta0`` is not below the barrier at ``S0``.
         """
 
         if S <= S0:
@@ -49,8 +44,6 @@ class LinearFunction:
 
         ddelta = self.barrier(S0) - delta0
 
-        if ddelta <= 0:
-            raise ValueError("Requires delta0 < B(S0).")
 
         gamma = self.barrier.derivative(S0)
         dS = S - S0
@@ -81,20 +74,12 @@ class LinearFunction:
         -------
         float
             Conditional collapsed fraction, or zero when ``S <= S0``.
-
-        Raises
-        ------
-        ValueError
-            When ``S > S0``, if ``delta0`` is not below the barrier at ``S0``.
         """
 
         if S <= S0:
             return 0.0
 
         ddelta = self.barrier(S0) - delta0
-
-        if ddelta <= 0:
-            raise ValueError("Requires delta0 < B(S0).")
 
         gamma = self.barrier.derivative(S0)
         dS = S - S0
