@@ -164,6 +164,15 @@ the corresponding `PS` and `SMT` fits in the separate
 redshifts 0, 5, 10, 15, 20, 25, and 30. Each figure also includes PyCosmoMF
 curves calculated with the supplied Planck 2018 CAMB fit to ``sigma(R)``.
 
+In [`hmf`](https://github.com/halomod/hmf), the fitting function is exposed as `fsigma` and denoted
+$f(\sigma)$. It is related to PyCosmoMF's first-crossing
+function $f_p(\sigma)$ by
+
+$f(\sigma) = 2\sigma^2 f_p(\sigma).$
+
+These conventions are detailed in Section 2 of
+[arXiv:0803.1954](https://arxiv.org/pdf/0803.1954).
+
 From the repository root, install the package and the comparison-only
 dependencies, then run the script:
 ```bash

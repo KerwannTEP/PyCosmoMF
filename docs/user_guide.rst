@@ -213,8 +213,21 @@ package. It generates curves at redshifts 0, 5, 10, 15, 20, 25, and 30, and
 includes PyCosmoMF curves computed with the Planck 2018 CAMB fit to
 ``sigma(R)``.
 
-From the repository root, install PyCosmoMF and the comparison dependencies,
-then run the script:
+In ``hmf``, the fitting function is exposed as ``fsigma`` and denoted
+:math:`f(\sigma)`. It is related to PyCosmoMF's first-crossing function
+:math:`f_p(\sigma)` by
+
+.. math::
+
+   f(\sigma) = 2\sigma^2 f_p(\sigma).
+
+These conventions are detailed in Section 2 of
+`arXiv:0803.1954 <https://arxiv.org/pdf/0803.1954>`_. See the
+`hmf FittingFunction API <https://hmf.readthedocs.io/en/latest/_autosummary/fitting_functions/hmf.mass_function.fitting_functions.FittingFunction.html>`_
+for the definition of ``fsigma``.
+
+From the repository root, install PyCosmoMF and the comparison-only
+dependencies, then run the script:
 
 .. code-block:: console
 
@@ -224,7 +237,8 @@ then run the script:
 
 The resulting figures are saved next to the script as
 ``compare_unconditional_hmf.png`` and
-``compare_unconditional_sheth_tormen_hmf.png``.
+``compare_unconditional_sheth_tormen_hmf.png``. The ``hmf`` package is used
+only by this example and is not a core PyCosmoMF dependency.
 
 Examples and API reference
 --------------------------
