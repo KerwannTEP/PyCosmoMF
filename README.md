@@ -118,6 +118,22 @@ Runnable scripts are organized by topic in [examples/](examples/):
 - [Density variance](examples/sigma/)
 - [Volterra solver](examples/volterra/)
 
+### Barkana & Loeb Figure 4
+
+The
+[barkana_loeb_fig_4.py](examples/halo_mass_functions/barkana_loeb_fig_4.py)
+example plots the Lambda-CDM and RSI halo-count predictions together for a
+1 Mpc simulation box. It includes the cosmic-mean Sheth–Tormen, extended
+Press–Schechter, Barkana–Loeb hybrid, extended Sheth–Tormen, and numerical
+Volterra solution for the Sheth–Tormen barrier, alongside the simulation
+points. The Volterra calculation is parallelized over redshift using
+`ProcessPoolExecutor`.
+
+The figure is saved as `fig4_lcdm_rsi.png` in the current working directory.
+The RSI model uses Yoshida et al. (2003) parameters with the package's
+Eisenstein–Hu no-wiggle transfer function, so its predictions are an
+approximation to the paper's original transfer-function calculation.
+
 ### Comparing unconditional mass functions
 
 The script
