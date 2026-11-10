@@ -7,7 +7,11 @@ import numpy as np
 from matplotlib.ticker import FuncFormatter
 
 from pycosmomf.constants import PLANCK2018
-from pycosmomf.density import PLANCK2018_CAMB_SIGMA_FIT, EH98PowerSpectrum
+from pycosmomf.density import (
+    PLANCK2018_CAMB_SIGMA_FIT,
+    CAMBPowerSpectrum,
+    EH98PowerSpectrum,
+)
 from pycosmomf.utils import R_to_M
 
 
@@ -35,6 +39,15 @@ def main():
     camb_radii, camb_sigma = camb_data.T
     camb_derivative = np.gradient(camb_sigma, camb_radii)
 
+    camb_power = CAMBPowerSpectrum(
+        PLANCK2018,
+        k_min=1e-6,
+        k_max=1e4,
+        n_k=10000,
+    )
+    camb_power_sigma = np.array([camb_power.sigma(R) for R in radii])
+    camb_power_derivative = np.array([camb_power.dsigma_dR(R) for R in radii])
+
     eh98 = EH98PowerSpectrum(PLANCK2018)
     eh98_sigma = np.array([eh98.sigma(R) for R in radii])
     eh98_derivative = np.array([eh98.dsigma_dR(R) for R in radii])
@@ -56,6 +69,8 @@ def main():
     fit_color = "red"
     ludlow_color = "green"
     camb_color = "cyan"
+    camb_power_color = "tab:blue"
+    sigma8_radius = 8.0 / PLANCK2018.h
 
     for ax in (sigma_log_ax, sigma_linear_ax):
         ax.plot(
@@ -76,8 +91,16 @@ def main():
             markeredgecolor=camb_color,
             alpha=0.65,
             markevery=5,
-            label="CAMB calculation",
+            label="CAMB reference data",
             zorder=5,
+        )
+        ax.plot(
+            radii,
+            camb_power_sigma,
+            color=camb_power_color,
+            linewidth=2.0,
+            label="CAMBPowerSpectrum (integrated P(k))",
+            zorder=2,
         )
         ax.plot(
             radii,
@@ -96,6 +119,17 @@ def main():
             linestyle="-.",
             label="Ludlow et al. (2016), Eq. C.8",
             zorder=4,
+        )
+        ax.plot(
+            sigma8_radius,
+            PLANCK2018.sigma8,
+            linestyle="none",
+            marker="o",
+            markersize=7.0,
+            markerfacecolor="magenta",
+            markeredgecolor="black",
+            label=r"$\sigma_8$ at $R=8\,h^{-1}\,\mathrm{Mpc}$",
+            zorder=10,
         )
 
     for ax in (derivative_symlog_ax, derivative_linear_ax):
@@ -120,8 +154,16 @@ def main():
             markeredgecolor=camb_color,
             alpha=0.65,
             markevery=5,
-            label="CAMB calculation (numerical derivative)",
+            label="CAMB reference data (numerical derivative)",
             zorder=5,
+        )
+        ax.plot(
+            radii,
+            transform(camb_power_derivative),
+            color=camb_power_color,
+            linewidth=2.0,
+            label="CAMBPowerSpectrum (integrated derivative)",
+            zorder=2,
         )
         ax.plot(
             radii,

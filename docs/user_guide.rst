@@ -61,6 +61,55 @@ available for direct use when a fitted ``sigma(R)`` is desired.
    sigma = PLANCK2018_CAMB_SIGMA_FIT.sigma(8.0)
    derivative = PLANCK2018_CAMB_SIGMA_FIT.dsigma_dR(8.0)
 
+For a power spectrum computed directly with CAMB, install the optional extra
+and construct ``CAMBPowerSpectrum``. It precomputes the redshift-zero linear
+spectrum, converts it to Mpc units, and normalizes it to the supplied
+cosmology's ``sigma8``:
+
+.. code-block:: console
+
+   python -m pip install "PyCosmoMF[camb]"
+
+CAMB includes a compiled native library, so the Python interpreter and CAMB
+binary must have matching architectures. This can matter on macOS when
+switching between x86\_64 and Apple Silicon (arm64) environments. Check the
+active interpreter with:
+
+.. code-block:: console
+
+   python -c "import sys, platform; print(sys.executable, platform.machine())"
+
+If importing CAMB reports an incompatible architecture, use a Python
+environment matching the installed CAMB binary or reinstall CAMB into the
+environment used by the interpreter. For example, on Apple Silicon with an
+ARM64 Homebrew Python:
+
+.. code-block:: console
+
+   arch -arm64 /opt/homebrew/bin/python3 -m venv .venv-arm64
+   .venv-arm64/bin/python -m pip install -e ".[dev,camb]"
+   .venv-arm64/bin/python -c "import sys, platform, camb; print(sys.executable, platform.machine(), camb.__version__)"
+
+.. code-block:: python
+
+   from pycosmomf.density import CAMBPowerSpectrum
+
+   power = CAMBPowerSpectrum()
+   sigma = power.sigma(8.0)
+   derivative = power.dsigma_dR(8.0)
+
+With CAMB importable, the CAMB-specific tests verify ``sigma(8/h)`` against
+``sigma8`` and compare ``dsigma_dR`` to finite differences over a range of
+radii. Run them using the same interpreter that has the working CAMB install:
+
+.. code-block:: console
+
+   .venv-arm64/bin/python -m pytest -q -rs tests/test_density.py -k camb
+
+These integration tests skip if CAMB cannot be loaded (for example, because
+its binary architecture does not match Python); the remaining test suite does
+not require CAMB.
+
 Density variance and growth factor
 ----------------------------------
 

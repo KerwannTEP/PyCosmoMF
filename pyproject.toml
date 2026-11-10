@@ -35,6 +35,9 @@ dev = [
     "matplotlib>=3.7",
     "ruff>=0.4",
 ]
+camb = [
+    "camb>=1.5",
+]
 
 
 

@@ -12,6 +12,14 @@ pycosmomf.density.density\_fluctuations\_eisentein1998 module
    :undoc-members:
    :show-inheritance:
 
+pycosmomf.density.density\_fluctuations\_camb module
+----------------------------------------------------
+
+.. automodule:: pycosmomf.density.density_fluctuations_camb
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 

@@ -1,5 +1,8 @@
 """Tests for cosmology, density-fluctuation fits, and power spectra."""
 
+import sys
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -7,6 +10,7 @@ from pycosmomf.constants.cosmology import PLANCK2018, YOSHIDA2003, Cosmology
 from pycosmomf.density import (
     DEFAULT_POWER_SPECTRUM,
     PLANCK2018_CAMB_SIGMA_FIT,
+    CAMBPowerSpectrum,
     Planck2018CAMBSigmaFit,
     dsigma_density_dR,
     sigma_density,
@@ -201,6 +205,96 @@ def test_eh98_power_law_slope_changes_with_ns():
 
     # same sigma8 by construction, so compare a much smaller scale
     assert blue.sigma(0.01) > base.sigma(0.01)
+
+
+def test_camb_power_spectrum_computes_and_converts_spectrum(monkeypatch):
+    """Normalize CAMB's h-scaled output and integrate its tabulated spectrum."""
+    calls = {}
+
+    class FakeParams:
+        def __init__(self):
+            self.InitPower = SimpleNamespace(
+                set_params=lambda **kwargs: calls.update(init_power=kwargs)
+            )
+
+        def set_cosmology(self, **kwargs):
+            calls["cosmology"] = kwargs
+
+        def set_matter_power(self, **kwargs):
+            calls["matter_power"] = kwargs
+
+    class FakeResults:
+        def get_matter_power_spectrum(self, **kwargs):
+            calls["spectrum"] = kwargs
+            kh = np.geomspace(kwargs["minkh"], kwargs["maxkh"], kwargs["npoints"])
+            return kh, np.array([0.0]), np.full((1, len(kh)), 4.0)
+
+        def get_sigma8_0(self):
+            return 0.5
+
+    monkeypatch.setitem(
+        sys.modules,
+        "camb",
+        SimpleNamespace(CAMBparams=FakeParams, get_results=lambda params: FakeResults()),
+    )
+
+    power = CAMBPowerSpectrum(k_min=1e-3, k_max=10.0, n_k=128)
+
+    assert calls["cosmology"]["H0"] == 100.0 * PLANCK2018.h
+    assert calls["cosmology"]["mnu"] == 0.0
+    assert calls["matter_power"]["nonlinear"] is False
+    assert calls["spectrum"]["npoints"] == 128
+    expected_pk = 4.0 / power.h**3 * (power.sigma8 / 0.5) ** 2
+    assert power.power_spectrum(power.k_min) == pytest.approx(expected_pk)
+
+    radius = 8.0
+    numerical = _finite_difference(power.sigma, radius, 1e-5)
+    assert power.dsigma_dR(radius) == pytest.approx(numerical, rel=2e-7)
+    assert power.cosmology is PLANCK2018
+
+
+@pytest.fixture(scope="module")
+def computed_camb_power_spectrum():
+    """Build the real CAMB provider, skipping when its optional binary is unavailable."""
+    try:
+        return CAMBPowerSpectrum()
+    except (ImportError, OSError) as exc:
+        pytest.skip(f"CAMB is unavailable in this environment: {exc}")
+
+
+def test_camb_power_spectrum_matches_sigma8(computed_camb_power_spectrum):
+    """Match CAMB's integrated sigma at 8 h^-1 Mpc to the cosmological sigma8."""
+    radius_sigma8 = 8.0 / computed_camb_power_spectrum.h
+
+    assert computed_camb_power_spectrum.sigma(radius_sigma8) == pytest.approx(
+        computed_camb_power_spectrum.sigma8, rel=5e-3
+    )
+
+
+@pytest.mark.parametrize("radius", np.logspace(-2, 3, 25))
+def test_camb_power_spectrum_derivative_finite_difference(
+    computed_camb_power_spectrum, radius
+):
+    """Compare CAMB's integrated derivative to finite differences over radius."""
+    numerical = _finite_difference(computed_camb_power_spectrum.sigma, radius, 1e-4)
+
+    assert computed_camb_power_spectrum.dsigma_dR(radius) == pytest.approx(
+        numerical, rel=2e-5, abs=1e-10
+    )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"k_min": 0.0},
+        {"k_min": 1.0, "k_max": 1.0},
+        {"n_k": 2},
+    ],
+)
+def test_camb_power_spectrum_rejects_invalid_grid(kwargs):
+    """Validate the integration grid before attempting to load CAMB."""
+    with pytest.raises(ValueError):
+        CAMBPowerSpectrum(**kwargs)
 
 
 # ----------------------------- Cosmology class -------------------------------

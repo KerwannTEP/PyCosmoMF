@@ -22,6 +22,8 @@ documentation, build it locally using the instructions below.
 - **Cosmology and density fluctuations:** Planck 2018-normalized
   Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
   Planck 2018 and Yoshida et al. (2003) cosmology presets, as well as a Planck 2018 CAMB-inspired density fluctuation fit.
+- **Direct CAMB power spectra:** optional `CAMBPowerSpectrum` provider that
+  computes and integrates the linear matter power spectrum with CAMB.
 - **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
   square-root, and Barkana–Loeb (conditional only), and unconditional Warren, Jenkins, and
   Peacock fitting models.
@@ -42,6 +44,43 @@ python -m pip install PyCosmoMF
 
 To install from a source checkout in editable mode, see
 [Development](#development).
+
+To compute a power spectrum directly with CAMB, install the optional extra:
+
+```bash
+python -m pip install "PyCosmoMF[camb]"
+```
+
+CAMB includes a compiled native library. Python and the CAMB library must use
+the same architecture. This matters on macOS when mixing x86_64 and Apple
+Silicon (arm64) Python environments. Check the active Python architecture with:
+
+```bash
+python -c "import sys, platform; print(sys.executable, platform.machine())"
+```
+
+If CAMB reports an incompatible architecture when imported, install CAMB into
+an environment whose architecture matches Python, or use a Python interpreter
+matching the installed CAMB library. For example, on Apple Silicon with an
+ARM64 Homebrew Python:
+
+```bash
+arch -arm64 /opt/homebrew/bin/python3 -m venv .venv-arm64
+.venv-arm64/bin/python -m pip install -e ".[dev,camb]"
+.venv-arm64/bin/python -c "import sys, platform, camb; print(sys.executable, platform.machine(), camb.__version__)"
+```
+
+Select that environment's interpreter in your editor and use it to run CAMB
+tests. The CAMB-specific tests check ``sigma(8/h)`` against ``sigma8`` and
+compare ``dsigma_dR`` with finite differences across a range of radii:
+
+```bash
+.venv-arm64/bin/python -m pytest -q -rs tests/test_density.py -k camb
+```
+
+These integration tests skip when CAMB cannot be loaded, including when its
+binary architecture does not match Python. The rest of the test suite does
+not require CAMB.
 
 ## Getting started
 

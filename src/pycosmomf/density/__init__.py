@@ -1,6 +1,7 @@
 """Density fluctuations and linear power-spectrum calculations."""
 
 from ..constants import PLANCK2018, Cosmology
+from .density_fluctuations_camb import CAMBPowerSpectrum
 from .density_fluctuations_eisentein1998 import EH98PowerSpectrum
 from .density_fluctuations_planck2018_camb import (
     PLANCK2018_CAMB_SIGMA_FIT,
@@ -42,6 +43,7 @@ def growth_factor(z, cosmology: Cosmology = PLANCK2018):
 __all__ = [
     "DEFAULT_POWER_SPECTRUM",
     "PLANCK2018_CAMB_SIGMA_FIT",
+    "CAMBPowerSpectrum",
     "EH98PowerSpectrum",
     "Planck2018CAMBSigmaFit",
     "dsigma_density_dR",
