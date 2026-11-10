@@ -2,9 +2,7 @@
 
 [![Tests](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml/badge.svg)](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml)
 
-**PyCosmoMF** is a Python package for cosmological halo mass functions and
-excursion-set theory. It provides analytic and numerical tools to study
-dark-matter halo formation.
+PyCosmoMF is a Python package for cosmological halo mass functions and excursion-set theory. It brings together analytic barrier models, first-crossing distributions, collapsed-fraction calculations, and density-fluctuation utilities for studying structure formation in CDM-like cosmologies.
 
 For installation and a guided introduction, see the [user guide](docs/user_guide.rst).
 The API reference is generated from the package documentation; its Sphinx
@@ -22,7 +20,7 @@ documentation, build it locally using the instructions below.
   numerical Volterra integral-equation solver.
 - **Cosmology and density fluctuations:** Planck 2018-normalized
   Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
-  Planck 2018 and Yoshida 2003 cosmology presets.
+  Planck 2018 and Yoshida et al. (2003) cosmology presets, as well as a Planck 2018 CAMB-inspired density fluctuation fit.
 - **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
   square-root, and Barkana–Loeb. Barkana–Loeb currently provides a
   conditional mass function only.
@@ -72,8 +70,7 @@ dndM = mass_function.dndM_unconditional(mass)
 print(f"dn/dM = {dndM:.4e} Mpc^-3 Msun^-1")
 ```
 
-For a conditional mass function, provide the halo mass, conditioning-region
-mass, and linearly extrapolated overdensity:
+For a conditional halo-mass function, provide the halo mass, the region mass, and the linearly extrapolated overdensity:
 
 ```python
 halo_mass = 1.0e10  # Msun
@@ -101,6 +98,17 @@ power = EH98PowerSpectrum(YOSHIDA2003)
 mass_function = PressSchechterHaloMassFunction(power=power)
 ```
 
+## Included modeling capabilities
+
+The library is organized around the following core modules:
+
+- `pycosmomf.barriers` — excursion-set barriers and derivatives.
+- `pycosmomf.crossing_laws` — first-crossing distributions and collapsed fractions.
+- `pycosmomf.halo_mass_functions` — unconditional and conditional halo mass functions.
+- `pycosmomf.density` — variance and growth-factor utilities.
+- `pycosmomf.constants` — cosmology presets and numerical constants.
+- `pycosmomf.utils` — auxiliary numerical helpers including the Volterra solver.
+
 ## Examples
 
 Runnable scripts are organized by topic in [examples/](examples/):
@@ -110,7 +118,30 @@ Runnable scripts are organized by topic in [examples/](examples/):
 - [Density variance](examples/sigma/)
 - [Volterra solver](examples/volterra/)
 
-## Development
+### Comparing unconditional mass functions
+
+The script
+[compare_unconditional_mass_functions.py](examples/halo_mass_functions/compare_unconditional_mass_functions.py)
+compares PyCosmoMF's Press–Schechter and Sheth–Tormen mass functions with
+the corresponding `PS` and `SMT` fits in the separate
+[`hmf`](https://github.com/halomod/hmf) package. It generates figures at
+redshifts 0, 5, 10, 15, 20, 25, and 30. Each figure also includes PyCosmoMF
+curves calculated with the supplied Planck 2018 CAMB fit to ``sigma(R)``.
+
+From the repository root, install the package and the comparison-only
+dependencies, then run the script:
+```bash
+python -m pip install -e .
+python -m pip install hmf matplotlib
+python examples/halo_mass_functions/compare_unconditional_mass_functions.py
+```
+
+The figures are saved beside the script as
+`compare_unconditional_hmf.png` and
+`compare_unconditional_sheth_tormen_hmf.png`. The `hmf` package is used only
+by this example and is not a core PyCosmoMF dependency.
+
+## Development and testing
 
 Clone the repository and install the package with development dependencies:
 
@@ -118,23 +149,17 @@ Clone the repository and install the package with development dependencies:
 git clone https://github.com/KerwannTEP/PyCosmoMF.git
 cd PyCosmoMF
 python -m pip install -e ".[dev]"
-```
-
-Run the test suite from the repository root:
-
-```bash
 python -m pytest
 ```
 
-Install Sphinx and its theme, then build the documentation locally:
+Build the documentation locally with Sphinx:
 
 ```bash
 python -m pip install sphinx sphinx-rtd-theme
 sphinx-build -W -b html docs docs/_build/html
 ```
 
-Then open `docs/_build/html/index.html` in a browser. The documentation
-sources are in [docs/](docs/). It can also be access via [GitHub Pages](https://kerwanntep.github.io/PyCosmoMF/).
+The generated HTML is written to `docs/_build/html/`, and can be opened in a browser with `docs/_build/html/index.html`. The project documentation is also published via [GitHub Pages](https://kerwanntep.github.io/PyCosmoMF/).
 
 ## License
 

@@ -1,8 +1,13 @@
 User guide
 ==========
 
-This guide covers installation, choosing a cosmology and power spectrum, and
-evaluating conditional or unconditional halo mass functions.
+This guide covers the current capabilities of PyCosmoMF, including installation,
+cosmology setup, density-variance utilities, conditional and unconditional mass
+functions, and numerical barrier-crossing calculations.
+
+PyCosmoMF is a Python package for cosmological halo mass functions and
+excursion-set theory. It provides analytic and numerical tools for studying
+structure formation and collapsed fractions in a cosmological context.
 
 Installation
 ------------
@@ -13,7 +18,7 @@ Install the published package with pip:
 
    python -m pip install PyCosmoMF
 
-To work from a source checkout, install the package in editable mode:
+To work from a local checkout, install it in editable mode:
 
 .. code-block:: console
 
@@ -21,15 +26,19 @@ To work from a source checkout, install the package in editable mode:
    cd PyCosmoMF
    python -m pip install -e .
 
+The project currently targets Python 3.10+ and depends on NumPy and SciPy.
+
 Choosing a cosmology
 --------------------
 
-The density functions and halo-mass-function classes use the Eisenstein-Hu
-(1998) no-wiggle power spectrum with Planck 2018 parameters by default.
-``sigma_density(R)`` and ``dsigma_density_dR(R)`` evaluate that default
-provider. To use another cosmology, create an ``EH98PowerSpectrum`` with that
-cosmology and pass it as the ``power`` provider. For example, the repository
-includes a Yoshida et al. (2003) preset:
+The package uses the Eisenstein–Hu (1998) no-wiggle power spectrum with Planck
+2018 parameters by default. ``sigma_density(R)`` and
+``dsigma_density_dR(R)`` evaluate that default provider. All density providers
+use comoving radii in Mpc.
+
+To switch to a different cosmology, create an ``EH98PowerSpectrum`` using the
+relevant ``Cosmology`` object and pass it as the ``power`` argument when
+constructing a mass-function model.
 
 .. code-block:: python
 
@@ -38,16 +47,48 @@ includes a Yoshida et al. (2003) preset:
 
    power = EH98PowerSpectrum(YOSHIDA2003)
 
-All density providers use comoving radii in Mpc. The power spectrum and
-halo-mass-function object share the same cosmology, so their mean matter
-density and variance calculations remain consistent.
+This keeps the cosmology consistent between the density-variance calculation and
+the halo-mass-function model.
+
+The package also includes a Planck 2018 CAMB-inspired variance fit, exposed as
+``PLANCK2018_CAMB_SIGMA_FIT``. Its ``sigma(R)`` and ``dsigma_dR(R)`` methods are
+available for direct use when a fitted ``sigma(R)`` is desired.
+
+.. code-block:: python
+
+   from pycosmomf.density import PLANCK2018_CAMB_SIGMA_FIT
+
+   sigma = PLANCK2018_CAMB_SIGMA_FIT.sigma(8.0)
+   derivative = PLANCK2018_CAMB_SIGMA_FIT.dsigma_dR(8.0)
+
+Density variance and growth factor
+----------------------------------
+
+The default density-variance provider can be accessed directly:
+
+.. code-block:: python
+
+   from pycosmomf.density import sigma_density
+
+   radius = 8.0
+   sigma = sigma_density(radius)
+   print(f"sigma({radius} Mpc) = {sigma:.4f}")
+
+The density module also exposes a linear growth-factor helper:
+
+.. code-block:: python
+
+   from pycosmomf.density import growth_factor
+
+   D = growth_factor(1.0)
+   print(D)
 
 Unconditional halo mass function
 --------------------------------
 
 The following example evaluates the Press–Schechter differential halo mass
 function at a mass of :math:`10^{12}\,M_\odot` using the default Planck 2018
-Eisenstein-Hu power provider:
+Eisenstein–Hu power provider:
 
 .. code-block:: python
 
@@ -59,24 +100,29 @@ Eisenstein-Hu power provider:
    abundance = mass_function.dndM_unconditional(mass)
    print(abundance)  # Mpc^-3 Msun^-1
 
-To calculate the abundance with the Yoshida cosmology defined above, pass
-``power`` when constructing the mass-function object:
+To calculate the abundance with the Yoshida cosmology defined above, pass the
+``power`` provider when constructing the mass-function object:
 
 .. code-block:: python
 
    mass_function = PressSchechterHaloMassFunction(power=power)
    abundance = mass_function.dndM_unconditional(1.0e12)
 
-Other supported classes include ``LinearHaloMassFunction``,
-``ShethTormenHaloMassFunction``, ``SquareRootHaloMassFunction``, and
-``BarkanaHaloMassFunction``. The Barkana–Loeb implementation provides a
-conditional mass function only.
+The package currently includes the following mass-function classes:
+
+* ``LinearHaloMassFunction``
+* ``PressSchechterHaloMassFunction``
+* ``ShethTormenHaloMassFunction``
+* ``SquareRootHaloMassFunction``
+* ``BarkanaHaloMassFunction``
+
+The Barkana–Loeb implementation currently focuses on conditional mass functions.
 
 Conditional halo mass function
 ------------------------------
 
-A conditional mass function describes halo abundance within a larger
-conditioning region. Provide the halo mass ``M``, conditioning-region mass
+A conditional mass function describes the abundance of halos inside a larger
+conditioning region. Provide the halo mass ``M``, the conditioning-region mass
 ``M0``, and the region's linearly extrapolated overdensity ``delta0``:
 
 .. code-block:: python
@@ -94,15 +140,70 @@ conditioning region. Provide the halo mass ``M``, conditioning-region mass
        delta0,
    )
 
-The result is a number density per unit mass in
-``Mpc^-3 Msun^-1``. For the standard excursion-set interpretation, choose a
-halo mass below the conditioning-region mass.
+This returns a number density per unit mass in ``Mpc^-3 Msun^-1``. For the
+standard excursion-set interpretation, the halo mass is typically chosen to be
+smaller than the conditioning-region mass.
+
+First-crossing distributions and collapsed fractions
+----------------------------------------------------
+
+The package includes first-crossing distribution functions and collapsed-fraction
+models for linear, Press–Schechter, and square-root barriers. These are stored
+in the ``pycosmomf.crossing_laws`` module and can be used independently of the
+halo-mass-function classes.
+
+.. code-block:: python
+
+   from pycosmomf.crossing_laws import PressSchechterFunction
+
+   distribution = PressSchechterFunction()
+   f = distribution.f(10.0, 8.0, 0.2)
+   F = distribution.fcoll(10.0, 8.0, 0.2)
+
+The Volterra solver in ``pycosmomf.utils`` provides a numerical way to solve the
+corresponding barrier-crossing problem for a given barrier model.
+
+Barriers and excursion-set models
+--------------------------------
+
+The barrier models are organized in ``pycosmomf.barriers`` and include:
+
+* ``LinearBarrier``
+* ``PressSchechterBarrier``
+* ``ShethTormenBarrier``
+* ``SquareRootBarrier``
+
+These models are used by the first-crossing and Volterra-based calculations to
+represent the absorbing barrier in excursion-set theory.
+
+Comparison with the ``hmf`` package
+-----------------------------------
+
+The repository includes a comparison example that plots PyCosmoMF's
+unconditional Press–Schechter and Sheth–Tormen mass functions against the
+``PS`` and ``SMT`` fits in the separate `hmf <https://github.com/halomod/hmf>`_
+package. It generates curves at redshifts 0, 5, 10, 15, 20, 25, and 30, and
+includes PyCosmoMF curves computed with the Planck 2018 CAMB fit to
+``sigma(R)``.
+
+From the repository root, install PyCosmoMF and the comparison dependencies,
+then run the script:
+
+.. code-block:: console
+
+   python -m pip install -e .
+   python -m pip install hmf matplotlib
+   python examples/halo_mass_functions/compare_unconditional_mass_functions.py
+
+The resulting figures are saved next to the script as
+``compare_unconditional_hmf.png`` and
+``compare_unconditional_sheth_tormen_hmf.png``.
 
 Examples and API reference
 --------------------------
 
 Runnable scripts illustrating collapsed fractions, halo mass functions,
-density variance, and Volterra solutions are in the repository's
+density variance, and Volterra solutions are stored in the repository's
 ``examples/`` directory:
 
 * ``examples/fcoll/``
@@ -110,5 +211,27 @@ density variance, and Volterra solutions are in the repository's
 * ``examples/sigma/``
 * ``examples/volterra/``
 
-See the :doc:`API reference <api/modules>` for all package modules and their
-documented classes and functions.
+See the :doc:`API reference <api/modules>` for the package modules and their
+classes, functions, and documented interfaces.
+
+Development and testing
+------------------------
+
+Install development dependencies and run the test suite from the repository
+root:
+
+.. code-block:: console
+
+   git clone https://github.com/KerwannTEP/PyCosmoMF.git
+   cd PyCosmoMF
+   python -m pip install -e ".[dev]"
+   python -m pytest
+
+Build the documentation locally with Sphinx:
+
+.. code-block:: console
+
+   python -m pip install sphinx sphinx-rtd-theme
+   sphinx-build -W -b html docs docs/_build/html
+
+The generated HTML is written to ``docs/_build/html/``.
