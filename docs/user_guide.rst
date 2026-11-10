@@ -164,7 +164,7 @@ The Volterra solver in ``pycosmomf.utils`` provides a numerical way to solve the
 corresponding barrier-crossing problem for a given barrier model.
 
 Barriers and excursion-set models
---------------------------------
+---------------------------------
 
 The barrier models are organized in ``pycosmomf.barriers`` and include:
 
