@@ -12,10 +12,26 @@ pycosmomf.halo\_mass\_functions.barkana\_loeb module
    :undoc-members:
    :show-inheritance:
 
+pycosmomf.halo\_mass\_functions.jenkins module
+-----------------------------------------------
+
+.. automodule:: pycosmomf.halo_mass_functions.jenkins
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 pycosmomf.halo\_mass\_functions.linear module
 ---------------------------------------------
 
 .. automodule:: pycosmomf.halo_mass_functions.linear
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+pycosmomf.halo\_mass\_functions.peacock module
+-----------------------------------------------
+
+.. automodule:: pycosmomf.halo_mass_functions.peacock
    :members:
    :undoc-members:
    :show-inheritance:
@@ -32,6 +48,14 @@ pycosmomf.halo\_mass\_functions.sheth\_tormen module
 ----------------------------------------------------
 
 .. automodule:: pycosmomf.halo_mass_functions.sheth_tormen
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+pycosmomf.halo\_mass\_functions.warren module
+----------------------------------------------
+
+.. automodule:: pycosmomf.halo_mass_functions.warren
    :members:
    :undoc-members:
    :show-inheritance:

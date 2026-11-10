@@ -115,6 +115,30 @@ The package currently includes the following mass-function classes:
 * ``ShethTormenHaloMassFunction``
 * ``SquareRootHaloMassFunction``
 * ``BarkanaHaloMassFunction``
+* ``WarrenHaloMassFunction``
+* ``JenkinsHaloMassFunction``
+* ``PeacockHaloMassFunction``
+
+The Warren, Jenkins, and Peacock classes implement unconditional fitting
+models. They accept the same ``power`` provider used by the other mass-
+function classes:
+
+.. code-block:: python
+
+   from pycosmomf.halo_mass_functions import (
+       JenkinsHaloMassFunction,
+       PeacockHaloMassFunction,
+       WarrenHaloMassFunction,
+   )
+
+   mass = 1.0e12  # Msun
+   for model in (
+       WarrenHaloMassFunction(),
+       JenkinsHaloMassFunction(),
+       PeacockHaloMassFunction(),
+   ):
+       abundance = model.dndM_unconditional(mass)
+       print(abundance)  # Mpc^-3 Msun^-1
 
 The Barkana–Loeb implementation currently focuses on conditional mass functions.
 
@@ -147,9 +171,12 @@ smaller than the conditioning-region mass.
 First-crossing distributions and collapsed fractions
 ----------------------------------------------------
 
-The package includes first-crossing distribution functions and collapsed-fraction
-models for linear, Press–Schechter, and square-root barriers. These are stored
-in the ``pycosmomf.crossing_laws`` module and can be used independently of the
+The ``pycosmomf.crossing_laws`` module includes first-crossing distributions
+and collapsed-fraction calculations for linear, Press–Schechter,
+Sheth–Tormen, and square-root barriers. It also provides the Barkana–Loeb
+conditional prescription and unconditional Warren, Jenkins, and Peacock
+fitting models. The fitting models expose ``f_unconditional(S)`` and
+``fcoll_unconditional(S)`` and can be used independently of the
 halo-mass-function classes.
 
 .. code-block:: python

@@ -15,15 +15,16 @@ documentation, build it locally using the instructions below.
   square-root.
 - **First-crossing distributions:** Press–Schechter, linear, Sheth–Tormen,
   square-root, and Barkana–Loeb prescriptions, with conditional and
-  unconditional forms where supported.
+  unconditional forms where supported; Warren, Jenkins, and Peacock
+  unconditional fitting models.
 - **Collapsed mass fractions:** analytic/model-based calculations and a
   numerical Volterra integral-equation solver.
 - **Cosmology and density fluctuations:** Planck 2018-normalized
   Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
   Planck 2018 and Yoshida et al. (2003) cosmology presets, as well as a Planck 2018 CAMB-inspired density fluctuation fit.
 - **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
-  square-root, and Barkana–Loeb. Barkana–Loeb currently provides a
-  conditional mass function only.
+  square-root, and Barkana–Loeb (conditional only), and unconditional Warren, Jenkins, and
+  Peacock fitting models.
 
 ## Requirements
 
@@ -68,6 +69,25 @@ mass = 1.0e12  # Msun
 
 dndM = mass_function.dndM_unconditional(mass)
 print(f"dn/dM = {dndM:.4e} Mpc^-3 Msun^-1")
+```
+
+Unconditional Warren, Jenkins, and Peacock fitting mass functions are also
+available. They use the same power-spectrum interface:
+
+```python
+from pycosmomf.halo_mass_functions import (
+    JenkinsHaloMassFunction,
+    PeacockHaloMassFunction,
+    WarrenHaloMassFunction,
+)
+
+mass = 1.0e12  # Msun
+for model in (
+    WarrenHaloMassFunction(),
+    JenkinsHaloMassFunction(),
+    PeacockHaloMassFunction(),
+):
+    print(model.dndM_unconditional(mass))
 ```
 
 For a conditional halo-mass function, provide the halo mass, the region mass, and the linearly extrapolated overdensity:
