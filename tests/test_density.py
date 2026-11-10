@@ -6,6 +6,8 @@ import pytest
 from pycosmomf.constants.cosmology import PLANCK2018, YOSHIDA2003, Cosmology
 from pycosmomf.density import (
     DEFAULT_POWER_SPECTRUM,
+    PLANCK2018_CAMB_SIGMA_FIT,
+    Planck2018CAMBSigmaFit,
     dsigma_density_dR,
     sigma_density,
 )
@@ -123,6 +125,49 @@ def test_default_density_functions_use_planck_eh98():
             sigma_density(bad_R)
         with pytest.raises(ValueError):
             dsigma_density_dR(bad_R)
+
+
+def test_planck2018_camb_sigma_fit_derivative():
+    """Match the fit's analytic derivative to centered finite differences."""
+    fit = PLANCK2018_CAMB_SIGMA_FIT
+    assert isinstance(fit, Planck2018CAMBSigmaFit)
+
+    radii = np.logspace(np.log10(fit.min_radius), np.log10(fit.max_radius), 100)
+    for radius in radii[1:-1]:
+        numerical = _finite_difference(fit.sigma, radius, 1e-5)
+        assert fit.dsigma_dR(radius) == pytest.approx(numerical, rel=2e-7)
+
+
+def test_planck2018_camb_sigma_fit_matches_sigma8():
+    """Keep the fitted sigma at 8 h^-1 Mpc close to Planck 2018 sigma8."""
+    assert PLANCK2018_CAMB_SIGMA_FIT.cosmology is PLANCK2018
+    radius_sigma8 = 8.0 / PLANCK2018.h
+
+    assert PLANCK2018_CAMB_SIGMA_FIT.sigma(radius_sigma8) == pytest.approx(
+        PLANCK2018.sigma8, rel=0.01
+    )
+
+
+def test_planck2018_camb_sigma_fit_can_drive_halo_mass_function():
+    """Use the fitted sigma and derivative in a halo-mass-function calculation."""
+    hmf = PressSchechterHaloMassFunction(power=PLANCK2018_CAMB_SIGMA_FIT)
+
+    assert hmf.cosmology is PLANCK2018
+    assert np.isfinite(hmf.dndM_unconditional(1e12))
+    assert hmf.dndM_unconditional(1e12) > 0.0
+
+
+def test_planck2018_camb_sigma_fit_domain():
+    """Evaluate the closed fit interval and reject radii outside it."""
+    fit = PLANCK2018_CAMB_SIGMA_FIT
+    assert fit.sigma(fit.min_radius) == pytest.approx(12.853386965333874)
+    assert fit.sigma(fit.max_radius) == pytest.approx(4.332416637838014e-5)
+
+    for bad_radius in (0.0, -1.0, np.nan, np.inf, fit.min_radius / 2, fit.max_radius * 2):
+        with pytest.raises(ValueError):
+            fit.sigma(bad_radius)
+        with pytest.raises(ValueError):
+            fit.dsigma_dR(bad_radius)
 
 
 def test_growth_factor_matches_planck_cosmology():

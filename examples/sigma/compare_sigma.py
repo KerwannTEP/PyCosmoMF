@@ -4,9 +4,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter
 
 from pycosmomf.constants import PLANCK2018
-from pycosmomf.density import EH98PowerSpectrum
+from pycosmomf.density import PLANCK2018_CAMB_SIGMA_FIT, EH98PowerSpectrum
 from pycosmomf.utils import R_to_M
 
 
@@ -38,62 +39,138 @@ def main():
     eh98_sigma = np.array([eh98.sigma(R) for R in radii])
     eh98_derivative = np.array([eh98.dsigma_dR(R) for R in radii])
     ludlow_sigma, ludlow_derivative = ludlow_sigma_and_derivative(radii)
-
-    fig, (sigma_ax, derivative_ax) = plt.subplots(
-        2, 1, figsize=(8, 8), sharex=True
+    image_fit_sigma = np.array(
+        [PLANCK2018_CAMB_SIGMA_FIT.sigma(R) for R in radii]
     )
-    sigma_ax.loglog(
-        radii,
-        eh98_sigma,
-        "--",
-        label="Eisenstein & Hu (1998), no-wiggle",
-    )
-    sigma_ax.loglog(
-        camb_radii,
-        camb_sigma,
-        ":",
-        label="CAMB calculation",
-    )
-    sigma_ax.loglog(
-        radii,
-        ludlow_sigma,
-        "-.",
-        label="Ludlow et al. (2016), Eq. C.8",
-    )
-    derivative_ax.semilogx(
-        radii,
-        eh98_derivative,
-        "--",
-        label="Eisenstein & Hu (1998), no-wiggle",
-    )
-    derivative_ax.semilogx(
-        camb_radii,
-        camb_derivative,
-        ":",
-        label="CAMB calculation (numerical derivative)",
-    )
-    derivative_ax.semilogx(
-        radii,
-        ludlow_derivative,
-        "-.",
-        label="Ludlow et al. (2016), Eq. C.8",
+    image_fit_derivative = np.array(
+        [PLANCK2018_CAMB_SIGMA_FIT.dsigma_dR(R) for R in radii]
     )
 
-    sigma_ax.set_ylabel(r"$\sigma(R)$")
-    sigma_ax.set_title(f"Density fluctuations for {PLANCK2018.name}")
-    sigma_ax.legend()
-    derivative_ax.set_yscale("symlog", linthresh=1e-6)
-    derivative_ax.axhline(0.0, color="black", linewidth=0.8)
-    derivative_ax.set_xlabel(r"Comoving smoothing radius $R$ [Mpc]")
-    derivative_ax.set_ylabel(r"$d\sigma/dR$ [Mpc$^{-1}$]")
-    derivative_ax.legend()
+    fig, axes = plt.subplots(
+        2, 2, figsize=(13, 9), sharex=True
+    )
+    sigma_log_ax, sigma_linear_ax = axes[0]
+    derivative_symlog_ax, derivative_linear_ax = axes[1]
 
-    for ax in (sigma_ax, derivative_ax):
+    eh98_color = "black"
+    fit_color = "red"
+    ludlow_color = "green"
+    camb_color = "cyan"
+
+    for ax in (sigma_log_ax, sigma_linear_ax):
+        ax.plot(
+            radii,
+            eh98_sigma,
+            color=eh98_color,
+            linewidth=2.2,
+            label="Eisenstein & Hu (1998), no-wiggle",
+            zorder=1,
+        )
+        ax.plot(
+            camb_radii,
+            camb_sigma,
+            linestyle="none",
+            marker="o",
+            markersize=2.5,
+            markerfacecolor=camb_color,
+            markeredgecolor=camb_color,
+            alpha=0.65,
+            markevery=5,
+            label="CAMB calculation",
+            zorder=5,
+        )
+        ax.plot(
+            radii,
+            image_fit_sigma,
+            color=fit_color,
+            linewidth=2.0,
+            linestyle="--",
+            label="Supplied fit",
+            zorder=3,
+        )
+        ax.plot(
+            radii,
+            ludlow_sigma,
+            color=ludlow_color,
+            linewidth=2.0,
+            linestyle="-.",
+            label="Ludlow et al. (2016), Eq. C.8",
+            zorder=4,
+        )
+
+    for ax in (derivative_symlog_ax, derivative_linear_ax):
+        magnitude_plot = ax is derivative_symlog_ax
+        transform = (lambda values: -values) if magnitude_plot else lambda values: values
+
+        ax.plot(
+            radii,
+            transform(eh98_derivative),
+            color=eh98_color,
+            linewidth=2.2,
+            label="Eisenstein & Hu (1998), no-wiggle",
+            zorder=1,
+        )
+        ax.plot(
+            camb_radii,
+            transform(camb_derivative),
+            linestyle="none",
+            marker="o",
+            markersize=2.5,
+            markerfacecolor=camb_color,
+            markeredgecolor=camb_color,
+            alpha=0.65,
+            markevery=5,
+            label="CAMB calculation (numerical derivative)",
+            zorder=5,
+        )
+        ax.plot(
+            radii,
+            transform(image_fit_derivative),
+            color=fit_color,
+            linewidth=2.0,
+            linestyle="--",
+            label="Supplied fit (analytic derivative)",
+            zorder=3,
+        )
+        ax.plot(
+            radii,
+            transform(ludlow_derivative),
+            color=ludlow_color,
+            linewidth=2.0,
+            linestyle="-.",
+            label="Ludlow et al. (2016), Eq. C.8",
+            zorder=4,
+        )
+
+    sigma_log_ax.set_yscale("log")
+    derivative_symlog_ax.set_yscale("log")
+    derivative_symlog_ax.invert_yaxis()
+    derivative_symlog_ax.yaxis.set_major_formatter(
+        FuncFormatter(lambda value, _: f"{-value:g}")
+    )
+    sigma_log_ax.set_title("Logarithmic y-axis")
+    derivative_symlog_ax.set_title("Logarithmic y-axis (zero at top limit)")
+    sigma_linear_ax.set_title("Linear y-axis")
+    derivative_linear_ax.set_title("Linear y-axis")
+    derivative_linear_ax.axhline(0.0, color="black", linewidth=0.8)
+
+    sigma_log_ax.set_ylabel(r"$\sigma(R)$")
+    sigma_linear_ax.set_ylabel(r"$\sigma(R)$")
+    derivative_symlog_ax.set_ylabel(r"$d\sigma/dR$ [Mpc$^{-1}$]")
+    derivative_linear_ax.set_ylabel(r"$d\sigma/dR$ [Mpc$^{-1}$]")
+    derivative_symlog_ax.set_xlabel(r"Comoving smoothing radius $R$ [Mpc]")
+    derivative_linear_ax.set_xlabel(r"Comoving smoothing radius $R$ [Mpc]")
+    for ax in axes.flat:
+        ax.legend(fontsize=8)
+
+    for ax in axes.flat:
+        ax.set_xscale("log")
         ax.set_xlim(radius_min, radius_max)
         ax.minorticks_on()
         ax.tick_params(which="both", direction="in", top=True, right=True)
 
-    fig.tight_layout()
+    fig.suptitle(f"Density fluctuations for {PLANCK2018.name}")
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
     plt.show()
 
 
