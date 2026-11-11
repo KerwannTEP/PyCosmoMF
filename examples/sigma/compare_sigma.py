@@ -41,9 +41,9 @@ def main():
 
     camb_power = CAMBPowerSpectrum(
         PLANCK2018,
-        k_min=1e-6,
+        k_min=1e-4,
         k_max=1e4,
-        n_k=10000,
+        n_k=5000,
     )
     camb_power_sigma = np.array([camb_power.sigma(R) for R in radii])
     camb_power_derivative = np.array([camb_power.dsigma_dR(R) for R in radii])

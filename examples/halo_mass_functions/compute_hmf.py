@@ -1,4 +1,8 @@
-"""Compute unconditional PS and ST halo mass functions with EH98."""
+"""Compute unconditional PS and ST halo mass functions with EH98.
+
+The library works in physical units (Msun, Mpc). The plot uses the h-scaled
+convention: M in Msun/h and dn/dM in (Mpc/h)^-3 (Msun/h)^-1.
+"""
 
 import os
 from concurrent.futures import ProcessPoolExecutor
@@ -27,15 +31,14 @@ N_S = 0.96
 OMEGA_B = 0.049
 OMEGA_M = 0.3175
 DELTA_C = 1.68647
-
 REDSHIFTS = (9.0, 10.5, 12.0, 14.5)
-MASS_MIN_MSUN = 1e8 / H_REDUCED
-MASS_MAX_MSUN = 1e16 / H_REDUCED
+MASS_MIN_MSUN_OVER_H = 1e8
+MASS_MAX_MSUN_OVER_H = 1e16
 N_MASS = 800
 
-K_MIN_MPC_INV = 1e-4 * H_REDUCED
-K_MAX_MPC_INV = 1e3 * H_REDUCED
-N_K = 500
+K_MIN_MPC_INV = 1e-4
+K_MAX_MPC_INV = 1e4
+N_K = 5000
 
 _WORKER_MASSES: np.ndarray | None = None
 _WORKER_POWER: EH98PowerSpectrum | None = None
@@ -95,7 +98,7 @@ def _initialize_worker(masses: np.ndarray) -> None:
 def _compute_hmf_for_redshift(
     redshift: float,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return physical dn/dM curves for PS and ST at one redshift."""
+    """Return physical dn/dM curves (Mpc^-3 Msun^-1) for PS and ST."""
     if _WORKER_MASSES is None or _WORKER_POWER is None:
         raise RuntimeError("HMF worker was not initialized.")
 
@@ -128,7 +131,12 @@ def _compute_hmf_for_redshift(
 
 def main() -> None:
     """Compute and plot dn/dM over mass and redshift using EH98."""
-    masses_msun = np.geomspace(MASS_MIN_MSUN, MASS_MAX_MSUN, N_MASS)
+    # h-scaled mass grid (Msun/h) and the matching physical masses (Msun).
+    masses_msun_over_h = np.geomspace(
+        MASS_MIN_MSUN_OVER_H, MASS_MAX_MSUN_OVER_H, N_MASS
+    )
+    masses_msun = masses_msun_over_h / H_REDUCED
+
     with ProcessPoolExecutor(
         max_workers=min(len(REDSHIFTS), os.cpu_count() or 1),
         initializer=_initialize_worker,
@@ -143,9 +151,22 @@ def main() -> None:
     color_norm = Normalize(vmin=8.6, vmax=15.0)
     colors = colormap(color_norm(REDSHIFTS))
 
+    # dn/dM [(Mpc/h)^-3 (Msun/h)^-1] = dn/dM_phys / h^4
     for color, (ps, st) in zip(colors, hmf_results):
-        ax.loglog(masses_msun, st, "--", color=color, linewidth=2)
-        ax.loglog(masses_msun, ps, "-", color=color, linewidth=2)
+        ax.loglog(
+            masses_msun_over_h,
+            st / H_REDUCED**4,
+            "--",
+            color=color,
+            linewidth=2,
+        )
+        ax.loglog(
+            masses_msun_over_h,
+            ps / H_REDUCED**4,
+            "-",
+            color=color,
+            linewidth=2,
+        )
 
     colorbar = fig.colorbar(
         cm.ScalarMappable(cmap=colormap, norm=color_norm),
@@ -156,8 +177,10 @@ def main() -> None:
     ax.loglog([], [], "-", label="PS", color="blue")
     ax.set_xlim(5e9, 2e12)
     ax.set_ylim(1e-18, 1e-12)
-    ax.set_xlabel(r"Mass [$M_\odot$]")
-    ax.set_ylabel(r"$dn/dM$ [Mpc$^{-3}\,M_\odot^{-1}$]")
+    ax.set_xlabel(r"Mass [$M_\odot/h$]")
+    ax.set_ylabel(
+        r"$dn/dM$ [$(\mathrm{Mpc}/h)^{-3}\,(M_\odot/h)^{-1}$]"
+    )
     ax.legend()
 
     fig.tight_layout()

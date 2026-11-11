@@ -1,4 +1,8 @@
-"""Reproduce the notebook's conditional HMF plot using PyCosmoMF and EH98."""
+"""Reproduce the notebook's conditional HMF plot using PyCosmoMF and EH98.
+
+The library works in physical units (Msun, Mpc). The plot uses the h-scaled
+convention: M in Msun/h and dn/dM in (Mpc/h)^-3 (Msun/h)^-1.
+"""
 
 import os
 from concurrent.futures import ProcessPoolExecutor
@@ -20,7 +24,7 @@ from pycosmomf.halo_mass_functions import (
 )
 
 H0 = 67.0
-H = H0 / 100.0
+H_REDUCED = H0 / 100.0
 TCMB = 2.7255
 SIGMA8 = 0.8344
 N_S = 0.96
@@ -29,7 +33,7 @@ OMEGA_M = 0.3175
 DELTA_C = 1.68647
 Z_HIRRAH21 = 9.48
 REGION_RADIUS_MPC = 5.0
-MIN_MASS_MSUN = 1e9
+MIN_MASS_MSUN_OVER_H = 1e9
 N_MASS_GRID = 500
 K_MIN_H_MPC = 1e-4
 K_MAX_H_MPC = 1e3
@@ -53,18 +57,18 @@ class GrowthScaledSigmaProvider:
         """Return the cosmology used by the underlying spectrum."""
         return self.base.cosmology
 
-    def sigma(self, radius: float) -> float:
-        """Return sigma at the requested redshift."""
-        return self.growth_factor * self.base.sigma(radius)
-
-    def dsigma_dR(self, radius: float) -> float:
-        """Return the sigma radius derivative at the requested redshift."""
-        return self.growth_factor * self.base.dsigma_dR(radius)
-
     @property
     def growth_factor(self) -> float:
         """Return the linear growth factor normalized to ``D(0) = 1``."""
         return float(self.cosmology.growth_factor(Z_HIRRAH21))
+
+    def sigma(self, radius: float) -> float:
+        """Return sigma at the comoving radius in Mpc."""
+        return self.growth_factor * self.base.sigma(radius)
+
+    def dsigma_dR(self, radius: float) -> float:
+        """Return the radius derivative of sigma in inverse Mpc."""
+        return self.growth_factor * self.base.dsigma_dR(radius)
 
 
 @dataclass(frozen=True)
@@ -106,7 +110,7 @@ def _make_cosmology() -> Cosmology:
     return Cosmology.from_omegas(
         omega_m=OMEGA_M,
         omega_b=OMEGA_B,
-        h=H,
+        h=H_REDUCED,
         n_s=N_S,
         sigma8=SIGMA8,
         t_cmb=TCMB,
@@ -118,14 +122,14 @@ def _make_power_spectrum() -> EH98PowerSpectrum:
     """Create EH98 on the notebook's CAMB wavenumber range and grid size."""
     return EH98PowerSpectrum(
         cosmology=_make_cosmology(),
-        lnk_min=float(np.log(K_MIN_H_MPC * H)),
-        lnk_max=float(np.log(K_MAX_H_MPC * H)),
+        lnk_min=float(np.log(K_MIN_H_MPC * H_REDUCED)),
+        lnk_max=float(np.log(K_MAX_H_MPC * H_REDUCED)),
         n_k=N_K,
     )
 
 
 def _initialize_worker(masses: np.ndarray, region_mass: float) -> None:
-    """Initialize reusable conditional HMF calculators in each worker."""
+    """Initialize workers with physical masses and conditional HMFs."""
     global _WORKER_MASSES, _WORKER_REGION_MASS, _WORKER_EPS, _WORKER_ST
 
     power = GrowthScaledSigmaProvider(_make_power_spectrum())
@@ -153,7 +157,7 @@ def _initialize_worker(masses: np.ndarray, region_mass: float) -> None:
 def _compute_curves(
     delta_linear: float,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Calculate the scaled-EPS and conditional-ST curves for one delta."""
+    """Return physical dn/dM curves (Mpc^-3 Msun^-1) for EPS and ST."""
     if (
         _WORKER_MASSES is None
         or _WORKER_REGION_MASS is None
@@ -188,6 +192,7 @@ def _compute_curves(
 def main() -> None:
     """Calculate and plot the notebook's EPS-scaled and conditional-ST CMFs."""
     cosmology = _make_cosmology()
+    # Physical Msun: rho_m_0 is in Msun / Mpc^3 and the radius is in Mpc.
     region_mass = (
         4.0
         / 3.0
@@ -196,13 +201,14 @@ def main() -> None:
         * REGION_RADIUS_MPC**3
     )
 
-    # Convert the notebook's Msun/h mass grid to physical Msun for the API.
-    min_mass = MIN_MASS_MSUN
-    masses = np.logspace(
-        np.log10(min_mass),
-        np.log10(region_mass),
+    # h-scaled mass grid (Msun/h) and the matching physical masses (Msun).
+    # The last point (the region mass itself) is dropped.
+    masses_msun_over_h = np.geomspace(
+        MIN_MASS_MSUN_OVER_H,
+        region_mass * H_REDUCED,
         N_MASS_GRID,
     )[:-1]
+    masses_msun = masses_msun_over_h / H_REDUCED
 
     delta_linear_values = np.array(
         [compute_delta_linear(value) for value in DELTA_RANGE]
@@ -210,21 +216,31 @@ def main() -> None:
     with ProcessPoolExecutor(
         max_workers=min(len(delta_linear_values), os.cpu_count() or 1),
         initializer=_initialize_worker,
-        initargs=(masses, region_mass),
+        initargs=(masses_msun, region_mass),  # physical quantities
     ) as executor:
         curves = list(executor.map(_compute_curves, delta_linear_values))
 
-    # The notebook colors by delta_range directly, although it labels the bar
-    # delta_L and converts delta_range before computing the CMFs.
+    # The notebook colors by DELTA_RANGE directly, although it labels the bar
+    # delta_L and converts DELTA_RANGE before computing the CMFs.
     colormap = cm.turbo_r
     color_norm = Normalize(vmin=-0.5, vmax=0.5)
     colors = colormap(color_norm(DELTA_RANGE))
 
     fig, ax = plt.subplots(figsize=(6, 6))
+    # dn/dM [(Mpc/h)^-3 (Msun/h)^-1] = dn/dM_phys / h^4
     for (eps_values, st_values), color in zip(curves, colors):
-        # Match the notebook's M_list2*h and n/h**4 plotting expressions.
-        ax.loglog(masses * H**2, eps_values / H**8, "-", color=color)
-        ax.loglog(masses * H**2, st_values / H**8, "--", color=color)
+        ax.loglog(
+            masses_msun_over_h,
+            eps_values / H_REDUCED**4,
+            "-",
+            color=color,
+        )
+        ax.loglog(
+            masses_msun_over_h,
+            st_values / H_REDUCED**4,
+            "--",
+            color=color,
+        )
 
     colorbar = fig.colorbar(
         cm.ScalarMappable(cmap=colormap, norm=color_norm),
@@ -235,8 +251,10 @@ def main() -> None:
     ax.loglog([], [], "-", label="EPS (scaled)", color="darkred")
     ax.set_xlim(4e9, 2e11)
     ax.set_ylim(1e-15, 1e-10)
-    ax.set_xlabel(r"Mass [$M_\odot$]")
-    ax.set_ylabel(r"$dn/dM$ [Mpc$^{-3}\,M_\odot^{-1}$]")
+    ax.set_xlabel(r"Mass [$M_\odot/h$]")
+    ax.set_ylabel(
+        r"$dn/dM$ [$(\mathrm{Mpc}/h)^{-3}\,(M_\odot/h)^{-1}$]"
+    )
     ax.legend(fontsize=16)
 
     fig.tight_layout()
