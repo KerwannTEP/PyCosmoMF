@@ -5,6 +5,8 @@ from typing import Protocol
 
 import numpy as np
 
+from ..constants.cosmology import PLANCK2018, Cosmology
+
 
 class _BarrierLike(Protocol):
     """Barrier interface required by the Volterra solver."""
@@ -153,4 +155,75 @@ def solve_volterra(
     return listS, listfS, listF
 
 
-__all__ = ["solve_volterra"]
+def solve_volterra_double_barrier(
+    S2: float,
+    z2: float,
+    S1: float,
+    z1: float,
+    barrier: _BarrierLike,
+    cosmology: Cosmology = PLANCK2018,
+    nbS: int = 100,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Solve the Volterra equation for the conditional two-barrier first-crossing
+    distribution.
+
+    Parameters
+    ----------
+    S2 : float
+        Final density variance, measured at redshift z2. S2 = S(M2,z2) = S(M2,z=0) D(z2)^2
+    z2 : float
+        Final redshift.
+    S1 : float
+        Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
+    z1 : float
+        Initial redshift.
+    barrier : BarrierLike
+        Callable barrier implementing ``barrier(S)`` and
+        ``barrier.derivative(S)``.
+    nbS : int, default=100
+        Number of equally spaced variance-grid points, including both endpoints.
+
+    Returns
+    -------
+    listS : ndarray
+        Uniform variance grid.
+    listfS : ndarray
+        Conditional two-barrier first-crossing distribution f(S2, z2 | S1, z1).
+    listF : ndarray
+        Cumulative two-barrier first-crossing distribution integrated from ``S0``.
+
+    Raises
+    ------
+    ValueError
+        If z2 < z1, or if the target barrier is not above
+        the initial barrier over the relevant variance interval.
+    """
+    if z2 < z1:
+        raise ValueError("z2 must be greater than or equal to z1.")
+
+    Dz2 = cosmology.growth_factor(z2)
+    Dz1 = cosmology.growth_factor(z1)
+    ratio = Dz2/Dz1
+    
+    S2_z2 = S2
+    S1_z2 = S1 * ratio**2
+    
+    delta1_z2 = barrier(S1) * ratio
+    
+    # Check barrier ordering at S1_z2.
+    # For the standard ST barrier (gamma > 1/2, beta > 0),
+    # this endpoint check guarantees ordering over [0, S1_z2].
+    B_target = barrier(S1_z2)
+    B_initial = delta1_z2
+
+    if B_target <= B_initial:
+        raise ValueError(
+            "Invalid barrier ordering: the target barrier is not "
+            "above the initial barrier at S1_z2."
+        )
+
+    return solve_volterra(S2_z2, S1_z2, delta1_z2, barrier, nbS)
+
+
+__all__ = ["solve_volterra, solve_volterra_double_barrier"]

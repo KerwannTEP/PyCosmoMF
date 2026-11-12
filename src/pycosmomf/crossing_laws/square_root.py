@@ -4,6 +4,7 @@ import numpy as np
 from scipy.special import pbdv
 
 from ..barriers.square_root import SquareRootBarrier
+from ..constants.cosmology import PLANCK2018, Cosmology
 
 
 # First 21 roots of D_lambda(-beta) = 0, for beta = 0.5.
@@ -73,10 +74,13 @@ class SquareRootFunction:
     nmax : int, default=21
         Number of terms in the eigenfunction expansion. Must be between 1 and
         the number of tabulated eigenvalues.
+    cosmology : Cosmology, default=PLANCK2018
+        Cosmological parameters used to compute and normalize the spectrum.
     """
 
     barrier: SquareRootBarrier = SquareRootBarrier()
     nmax: int = 21
+    cosmology: Cosmology = PLANCK2018
 
     def __post_init__(self):
         """
@@ -162,7 +166,63 @@ class SquareRootFunction:
         ) * value
         
     f = __call__
+    
+    def f_double_barrier(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier first-crossing distribution.
 
+        Parameters
+        ----------
+        S2 : float
+            Final density variance, measured at redshift z2. S2 = S(M2,z2) = S(M2,z=0) D(z2)^2
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
+        z1 : float
+            Initial redshift.
+
+        Returns
+        -------
+        float
+            Conditional two-barrier first-crossing distribution, or zero when ``S2(z2) <= S1(z2)``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        Dz2 = self.cosmology.growth_factor(z2)
+        Dz1 = self.cosmology.growth_factor(z1)
+        ratio = Dz2/Dz1
+        
+        S2_z2 = S2
+        S1_z2 = S1 * ratio**2
+        
+        delta1_z2 = self.barrier(S1) * ratio
+        
+        # Check barrier ordering at S1_z2.
+        B_target = self.barrier(S1_z2)
+        B_initial = delta1_z2
+
+        if B_target <= B_initial:
+            raise ValueError(
+                "Invalid barrier ordering: the target barrier is not "
+                "above the initial barrier at S1_z2."
+            )
+        
+        return self.f(S2_z2, S1_z2, delta1_z2)
+    
     def fcoll(
         self,
         S: float,
@@ -214,6 +274,62 @@ class SquareRootFunction:
         return 1.0 - np.exp(
             (w**2 - self.barrier.beta**2) / 4.0
         ) * value
+
+    def fcoll_double_barrier(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier collapsed fraction.
+
+        Parameters
+        ----------
+        S2 : float
+            Final density variance, measured at redshift z2. S2 = S(M2,z2) = S(M2,z=0) D(z2)^2
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
+        z1 : float
+            Initial redshift.
+       
+        Returns
+        -------
+        float
+            Conditional two-barrier collapsed fraction, or zero when ``S2(z2) <= S1(z2)``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        Dz2 = self.cosmology.growth_factor(z2)
+        Dz1 = self.cosmology.growth_factor(z1)
+        ratio = Dz2/Dz1
+        
+        S2_z2 = S2
+        S1_z2 = S1 * ratio**2
+        
+        delta1_z2 = self.barrier(S1) * ratio
+        
+        # Check barrier ordering at S1_z2.
+        B_target = self.barrier(S1_z2)
+        B_initial = delta1_z2
+
+        if B_target <= B_initial:
+            raise ValueError(
+                "Invalid barrier ordering: the target barrier is not "
+                "above the initial barrier at S1_z2."
+            )
+        
+        return self.fcoll(S2_z2, S1_z2, delta1_z2)
 
     def f_unconditional(self, S: float) -> float:
         """
