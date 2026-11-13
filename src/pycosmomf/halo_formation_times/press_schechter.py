@@ -1,14 +1,10 @@
 """Press-Schechter halo formation time probability."""
 
-import math
 from dataclasses import dataclass, field
 
 from scipy.integrate import quad
 
-from ..constants.cosmology import Cosmology
-from ..density import DEFAULT_POWER_SPECTRUM
 from ..halo_mass_functions.press_schechter import PressSchechterHaloMassFunction
-from ._types import _PowerSpectrumLike
 
 
 @dataclass(frozen=True)
@@ -20,43 +16,11 @@ class PressSchechterHaloFormationTime:
     ----------
     halo : PressSchechterHaloMassFunction, default=PressSchechterHaloMassFunction()
         Halo mass functions
-    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
-        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
-        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
     halo: PressSchechterHaloMassFunction = field(
         default_factory=PressSchechterHaloMassFunction
     )
-    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
-
-    # ------------------------------ cosmology --------------------------------
-    @property
-    def cosmology(self) -> Cosmology:
-        """Return the cosmology associated with the power-spectrum provider."""
-        return self.power.cosmology
-
-    @property
-    def rho_m(self) -> float:
-        """Return the mean comoving matter density in solar masses per Mpc^3."""
-        return self.cosmology.rho_m_0
-
-    def mass_to_radius(self, M: float) -> float:
-        """Return the comoving top-hat radius in Mpc enclosing mass ``M`` in solar masses."""
-        return (3.0 * M / (4.0 * math.pi * self.rho_m)) ** (1.0 / 3.0)
-
-    def _variance_and_derivative(self, M: float) -> tuple[float, float]:
-        """Return the variance ``S(M)`` and its mass derivative ``dS/dM``."""
-
-        R = self.mass_to_radius(M)
-
-        sigma = self.power.sigma(R)
-        dsigma_dR = self.power.dsigma_dR(R)
-
-        S = sigma**2
-        dS_dM = 2.0 * sigma * dsigma_dR * R / (3.0 * M)
-
-        return S, dS_dM
     
     def probability_formation(
         self,
