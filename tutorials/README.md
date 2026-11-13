@@ -11,8 +11,8 @@ These tutorials teach you the package API:
 3. [Conditional Mass Functions](03_conditional_cmf.ipynb) - Using `dndM_conditional()`
 4. [Progenitor Functions](04_progenitor_hmf.ipynb) - Using `dNdM_progenitors()`
 5. [Formation Times](05_halo_formation_times.ipynb) - Using formation time functions
-6. [Collapsed Mass Fractions](07_collapsed_mass_fraction.ipynb) - Conditional and unconditional Press-Schechter and Sheth-Tormen calculations
-7. [Complete Workflow](06_complete_example.ipynb) - Combining multiple functions
+6. [Collapsed Mass Fractions](06_collapsed_mass_fraction.ipynb) - Conditional and unconditional Press-Schechter and Sheth-Tormen calculations
+7. [Complete Workflow](07_complete_example.ipynb) - Combining multiple functions
 
 ## Running the Tutorials
 
