@@ -11,6 +11,7 @@ Subpackages
    pycosmomf.constants
    pycosmomf.crossing_laws
    pycosmomf.density
+   pycosmomf.halo_formation_times
    pycosmomf.halo_mass_functions
    pycosmomf.utils
 

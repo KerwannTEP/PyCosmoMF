@@ -19,14 +19,18 @@ documentation, build it locally using the instructions below.
   unconditional fitting models.
 - **Collapsed mass fractions:** analytic/model-based calculations and a
   numerical Volterra integral-equation solver.
+- **Halo formation times:** probability distributions of halo-formation
+  redshifts and scale factors under Press–Schechter, linear,
+  Sheth–Tormen, and square-root models.
 - **Cosmology and density fluctuations:** Planck 2018-normalized
-  Eisenstein–Hu (1998) no-wiggle power spectrum, growth factors, and
-  Planck 2018 and Yoshida et al. (2003) cosmology presets, as well as a Planck 2018 CAMB-inspired density fluctuation fit.
+  Eisenstein–Hu (1998) no-wiggle power spectrum with redshift-dependent
+  variance ``sigma(R, z)``, growth factors, and Planck 2018 and Yoshida 
+  et al. (2003) cosmology presets, as well as a Planck 2018 CAMB-inspired density fluctuation fit.
 - **Direct CAMB power spectra:** optional `CAMBPowerSpectrum` provider that
   computes and integrates the linear matter power spectrum with CAMB.
 - **Halo mass functions:** linear, Press–Schechter, Sheth–Tormen,
   square-root, and Barkana–Loeb (conditional only), and unconditional Warren, Jenkins, and
-  Peacock fitting models.
+  Peacock fitting models, with support for conditional and progenitor/halo-partitioning functions.
 
 ## Requirements
 
@@ -86,14 +90,21 @@ not require CAMB.
 
 The default density-fluctuation provider is the Eisenstein–Hu (1998)
 no-wiggle power spectrum normalized to Planck 2018 parameters. The smoothing
-radius is comoving and measured in Mpc:
+radius is comoving and measured in Mpc. Compute ``sigma(R, z)`` at the present 
+day or at any redshift:
 
 ```python
 from pycosmomf.density import sigma_density
 
+# At present day (z=0)
 radius = 8.0
-sigma = sigma_density(radius)
-print(f"sigma({radius} Mpc) = {sigma:.4f}")
+sigma_z0 = sigma_density(radius)
+print(f"sigma({radius} Mpc, z=0) = {sigma_z0:.4f}")
+
+# At higher redshift
+z = 2.0
+sigma_z = sigma_density(radius, z)
+print(f"sigma({radius} Mpc, z={z}) = {sigma_z:.4f}")
 ```
 
 Create a Press–Schechter halo mass function and evaluate its unconditional
@@ -144,6 +155,25 @@ dndM_conditional = mass_function.dndM_conditional(
 print(f"conditional dn/dM = {dndM_conditional:.4e} Mpc^-3 Msun^-1")
 ```
 
+For progenitor and halo-partitioning calculations, several mass-function classes
+support a two-barrier function that computes the number of halos of mass M₂ at 
+redshift z₂ that partition a halo of mass M₁ at an redshift z₁:
+
+```python
+# Progenitor mass function for M1 at z1 partitioned by M2 at z2
+M1 = 1.0e12  # Msun (halo at later time)
+z1 = 0.0     # redshift of M1
+M2 = 1.0e11  # Msun (progenitor mass)
+z2 = 5.0     # redshift of progenitors
+
+dndM_progenitors = mass_function.dNdM_progenitors(M2, z2, M1, z1)
+print(f"progenitor dn/dM = {dndM_progenitors:.4e} Msun^-1")
+```
+
+This function is available for Press–Schechter, linear, Sheth–Tormen, and 
+square-root models, and can be used for studying merger trees and halo 
+assembly histories.
+
 To use the Eisenstein–Hu power spectrum with another cosmology, pass it to
 the halo-mass-function class. For example, the package includes a Yoshida
 et al. (2003) preset:
@@ -163,6 +193,7 @@ The library is organized around the following core modules:
 
 - `pycosmomf.barriers` — excursion-set barriers and derivatives.
 - `pycosmomf.crossing_laws` — first-crossing distributions and collapsed fractions.
+- `pycosmomf.halo_formation_times` — halo-formation time distributions.
 - `pycosmomf.halo_mass_functions` — unconditional and conditional halo mass functions.
 - `pycosmomf.density` — variance and growth-factor utilities.
 - `pycosmomf.constants` — cosmology presets and numerical constants.
@@ -173,6 +204,7 @@ The library is organized around the following core modules:
 Runnable scripts are organized by topic in [examples/](examples/):
 
 - [Collapsed fractions](examples/fcoll/)
+- [Halo formation times](examples/halo_formation_times/)
 - [Halo mass functions](examples/halo_mass_functions/)
 - [Density variance](examples/sigma/)
 - [Volterra solver](examples/volterra/)
