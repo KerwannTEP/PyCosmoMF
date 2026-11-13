@@ -1,48 +1,20 @@
 """Plot Press-Schechter and Sheth-Tormen HMF comparisons against hmf."""
 
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from hmf import MassFunction
 
-from pycosmomf.constants import DELTA_C, PLANCK2018, Cosmology
+from pycosmomf.constants import DELTA_C, PLANCK2018
 from pycosmomf.density import (
     PLANCK2018_CAMB_SIGMA_FIT,
     EH98PowerSpectrum,
-    Planck2018CAMBSigmaFit,
 )
 from pycosmomf.halo_mass_functions import (
     PressSchechterHaloMassFunction,
     ShethTormenHaloMassFunction,
 )
-
-
-@dataclass(frozen=True)
-class GrowthScaledSigmaProvider:
-    """Apply linear growth to a redshift-zero sigma provider."""
-
-    base: EH98PowerSpectrum | Planck2018CAMBSigmaFit
-    redshift: float
-
-    @property
-    def cosmology(self) -> Cosmology:
-        """Return the cosmology used by the underlying spectrum."""
-        return self.base.cosmology
-
-    @property
-    def growth_factor(self) -> float:
-        """Return the linear growth factor normalized to ``D(0) = 1``."""
-        return float(self.cosmology.growth_factor(self.redshift))
-
-    def sigma(self, radius: float) -> float:
-        """Return ``sigma(R, z) = D(z) sigma(R, 0)``."""
-        return self.growth_factor * self.base.sigma(radius)
-
-    def dsigma_dR(self, radius: float) -> float:
-        """Return the radius derivative of ``sigma(R, z)``."""
-        return self.growth_factor * self.base.dsigma_dR(radius)
 
 
 def _plot_comparison(
@@ -64,6 +36,8 @@ def _plot_comparison(
     masses = None
     base_power = EH98PowerSpectrum(PLANCK2018)
     fitted_power = PLANCK2018_CAMB_SIGMA_FIT
+    pycosmomf = mass_function_class(power=base_power)
+    pycosmomf_fitted = mass_function_class(power=fitted_power)
     hmf_cosmology = {
         "H0": PLANCK2018.H0,
         "Om0": PLANCK2018.omega_m,
@@ -91,21 +65,17 @@ def _plot_comparison(
         masses = reference.m / h
         reference_dndm = reference.dndm * h**4
 
-        power_at_redshift = GrowthScaledSigmaProvider(
-            base=base_power,
-            redshift=redshift,
-        )
-        pycosmomf = mass_function_class(power=power_at_redshift)
         pycosmomf_dndm = np.array(
-            [pycosmomf.dndM_unconditional(float(mass)) for mass in masses]
+            [
+                pycosmomf.dndM_unconditional(float(mass), redshift)
+                for mass in masses
+            ]
         )
-        fitted_power_at_redshift = GrowthScaledSigmaProvider(
-            base=fitted_power,
-            redshift=redshift,
-        )
-        pycosmomf_fitted = mass_function_class(power=fitted_power_at_redshift)
         pycosmomf_fitted_dndm = np.array(
-            [pycosmomf_fitted.dndM_unconditional(float(mass)) for mass in masses]
+            [
+                pycosmomf_fitted.dndM_unconditional(float(mass), redshift)
+                for mass in masses
+            ]
         )
         mass_functions[redshift] = (
             reference_dndm,
@@ -119,19 +89,17 @@ def _plot_comparison(
 
     fig, ax = plt.subplots(figsize=(9, 6.5))
     colors = plt.get_cmap("viridis")(np.linspace(0.05, 0.9, len(redshifts)))
-    for color, (redshift, (reference_dndm, _, _)) in zip(
+    for color, (redshift, (reference_dndm, pycosmomf_dndm, fitted_dndm)) in zip(
         colors, mass_functions.items()
     ):
+        darker_color = tuple(np.asarray(color[:3]) * 0.55)
+        fitted_color = tuple(np.asarray(color[:3]) * 0.82)
         ax.loglog(
             masses,
             reference_dndm,
             color=color,
             label=f"hmf z={redshift:g}",
         )
-    for color, (redshift, (_, pycosmomf_dndm, _)) in zip(
-        colors, mass_functions.items()
-    ):
-        darker_color = tuple(np.asarray(color[:3]) * 0.55)
         ax.loglog(
             masses,
             pycosmomf_dndm,
@@ -141,10 +109,6 @@ def _plot_comparison(
             zorder=3,
             label=f"PyCosmoMF z={redshift:g}",
         )
-    for color, (redshift, (_, _, fitted_dndm)) in zip(
-        colors, mass_functions.items()
-    ):
-        fitted_color = tuple(np.asarray(color[:3]) * 0.82)
         ax.loglog(
             masses,
             fitted_dndm,

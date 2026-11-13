@@ -47,35 +47,10 @@ _WORKER_ST: ShethTormenHaloMassFunction | None = None
 
 
 @dataclass(frozen=True)
-class GrowthScaledSigmaProvider:
-    """Scale the redshift-zero EH98 sigma relation to the requested redshift."""
-
-    base: EH98PowerSpectrum
-
-    @property
-    def cosmology(self) -> Cosmology:
-        """Return the cosmology used by the underlying spectrum."""
-        return self.base.cosmology
-
-    @property
-    def growth_factor(self) -> float:
-        """Return the linear growth factor normalized to ``D(0) = 1``."""
-        return float(self.cosmology.growth_factor(Z_HIRRAH21))
-
-    def sigma(self, radius: float) -> float:
-        """Return sigma at the comoving radius in Mpc."""
-        return self.growth_factor * self.base.sigma(radius)
-
-    def dsigma_dR(self, radius: float) -> float:
-        """Return the radius derivative of sigma in inverse Mpc."""
-        return self.growth_factor * self.base.dsigma_dR(radius)
-
-
-@dataclass(frozen=True)
 class ScaledSigmaProvider:
     """Apply the notebook's 5% sigma boost to halo scales only."""
 
-    base: GrowthScaledSigmaProvider
+    base: EH98PowerSpectrum
     scale_radius: float
     sigma_scale: float = 1.05
 
@@ -84,15 +59,15 @@ class ScaledSigmaProvider:
         """Return the cosmology used by the underlying spectrum."""
         return self.base.cosmology
 
-    def sigma(self, radius: float) -> float:
+    def sigma(self, radius: float, z: float = 0.0) -> float:
         """Return boosted sigma below the conditioning radius."""
         is_halo_scale = radius < self.scale_radius * (1.0 - 1e-12)
         scale = self.sigma_scale if is_halo_scale else 1.0
-        return scale * self.base.sigma(radius)
+        return scale * self.base.sigma(radius, z)
 
-    def dsigma_dR(self, radius: float) -> float:
+    def dsigma_dR(self, radius: float, z: float = 0.0) -> float:
         """Return the derivative without the separate 5% sigma boost."""
-        return self.base.dsigma_dR(radius)
+        return self.base.dsigma_dR(radius, z)
 
 
 def compute_delta_linear(delta_nonlinear: float) -> float:
@@ -132,7 +107,7 @@ def _initialize_worker(masses: np.ndarray, region_mass: float) -> None:
     """Initialize workers with physical masses and conditional HMFs."""
     global _WORKER_MASSES, _WORKER_REGION_MASS, _WORKER_EPS, _WORKER_ST
 
-    power = GrowthScaledSigmaProvider(_make_power_spectrum())
+    power = _make_power_spectrum()
     _WORKER_MASSES = masses
     _WORKER_REGION_MASS = region_mass
     _WORKER_EPS = PressSchechterHaloMassFunction(
@@ -172,6 +147,7 @@ def _compute_curves(
                 float(mass),
                 _WORKER_REGION_MASS,
                 delta_linear,
+                Z_HIRRAH21,
             )
             for mass in _WORKER_MASSES
         ]
@@ -182,6 +158,7 @@ def _compute_curves(
                 float(mass),
                 _WORKER_REGION_MASS,
                 delta_linear,
+                Z_HIRRAH21,
             )
             for mass in _WORKER_MASSES
         ]

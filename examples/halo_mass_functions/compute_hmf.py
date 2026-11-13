@@ -6,7 +6,6 @@ convention: M in Msun/h and dn/dM in (Mpc/h)^-3 (Msun/h)^-1.
 
 import os
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -44,32 +43,6 @@ _WORKER_MASSES: np.ndarray | None = None
 _WORKER_POWER: EH98PowerSpectrum | None = None
 
 
-@dataclass(frozen=True)
-class GrowthScaledSigmaProvider:
-    """Evaluate the EH98 sigma relation at a specified redshift."""
-
-    base: EH98PowerSpectrum
-    redshift: float
-
-    @property
-    def cosmology(self) -> Cosmology:
-        """Return the cosmology used by EH98."""
-        return self.base.cosmology
-
-    @property
-    def growth_factor(self) -> float:
-        """Return the linear growth factor normalized to ``D(0) = 1``."""
-        return float(self.cosmology.growth_factor(self.redshift))
-
-    def sigma(self, radius: float) -> float:
-        """Return sigma at the comoving radius in Mpc."""
-        return self.growth_factor * self.base.sigma(radius)
-
-    def dsigma_dR(self, radius: float) -> float:
-        """Return the radius derivative of sigma in inverse Mpc."""
-        return self.growth_factor * self.base.dsigma_dR(radius)
-
-
 def _make_cosmology() -> Cosmology:
     """Build the cosmology used for the notebook's HMF comparison."""
     return Cosmology.from_omegas(
@@ -102,27 +75,26 @@ def _compute_hmf_for_redshift(
     if _WORKER_MASSES is None or _WORKER_POWER is None:
         raise RuntimeError("HMF worker was not initialized.")
 
-    power = GrowthScaledSigmaProvider(_WORKER_POWER, redshift)
     press_schechter = PressSchechterHaloMassFunction(
         crossing=PressSchechterFunction(delta_c=DELTA_C),
-        power=power,
+        power=_WORKER_POWER,
     )
     sheth_tormen = ShethTormenHaloMassFunction(
         crossing=ShethTormenFunction(
             barrier=ShethTormenBarrier(delta_c=DELTA_C)
         ),
-        power=power,
+        power=_WORKER_POWER,
     )
 
     ps = np.array(
         [
-            press_schechter.dndM_unconditional(float(mass))
+            press_schechter.dndM_unconditional(float(mass), redshift)
             for mass in _WORKER_MASSES
         ]
     )
     st = np.array(
         [
-            sheth_tormen.dndM_unconditional(float(mass))
+            sheth_tormen.dndM_unconditional(float(mass), redshift)
             for mass in _WORKER_MASSES
         ]
     )
