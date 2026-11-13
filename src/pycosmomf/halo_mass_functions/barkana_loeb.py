@@ -1,7 +1,7 @@
 """Barkana-Loeb halo mass functions."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.barkana_loeb import BarkanaFunction
@@ -27,7 +27,7 @@ class BarkanaHaloMassFunction:
     This model provides only the conditional mass function.
     """
 
-    crossing: BarkanaFunction = BarkanaFunction()
+    crossing: BarkanaFunction = field(default_factory=BarkanaFunction)
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
 
     # ------------------------------ cosmology --------------------------------
@@ -45,13 +45,13 @@ class BarkanaHaloMassFunction:
         """Return the comoving top-hat radius in Mpc enclosing mass ``M`` in solar masses."""
         return (3.0 * M / (4.0 * math.pi * self.rho_m)) ** (1.0 / 3.0)
 
-    def _variance_and_derivative(self, M: float) -> tuple[float, float]:
-        """Return the variance ``S(M)`` and its mass derivative ``dS/dM``."""
+    def _variance_and_derivative(self, M: float, z: float = 0.0) -> tuple[float, float]:
+        """Return the variance ``S(M)`` and its mass derivative ``dS/dM`` at redshift z."""
 
         R = self.mass_to_radius(M)
 
-        sigma = self.power.sigma(R)
-        dsigma_dR = self.power.dsigma_dR(R)
+        sigma = self.power.sigma(R, z)
+        dsigma_dR = self.power.dsigma_dR(R, z)
 
         S = sigma**2
         dS_dM = 2.0 * sigma * dsigma_dR * R / (3.0 * M)
@@ -63,9 +63,10 @@ class BarkanaHaloMassFunction:
         M: float,
         M0: float,
         delta0: float,
+        z: float = 0.0,
     ) -> float:
         """
-        Conditional Barkana-Loeb halo mass function (CMF).
+        Conditional Barkana-Loeb halo mass function (CMF) at redshift z.
 
         Parameters
         ----------
@@ -75,16 +76,18 @@ class BarkanaHaloMassFunction:
             Mass of the conditioning region in Msun.
         delta0 : float
             Linear overdensity of the conditioning region.
+        z : float, default=0.0
+            Redshift.
 
         Returns
         -------
         float
-            Conditional number density per unit mass in
+            Conditional number density per unit mass at redshift z in
             ``Mpc**-3 Msun**-1``.
         """
 
-        S, dS_dM = self._variance_and_derivative(M)
-        S0, _ = self._variance_and_derivative(M0)
+        S, dS_dM = self._variance_and_derivative(M, z)
+        S0, _ = self._variance_and_derivative(M0, z)
 
         f = self.crossing.f(S, S0, delta0)
 

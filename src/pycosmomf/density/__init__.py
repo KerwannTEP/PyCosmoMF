@@ -11,14 +11,14 @@ from .density_fluctuations_planck2018_camb import (
 DEFAULT_POWER_SPECTRUM = EH98PowerSpectrum(PLANCK2018)
 
 
-def sigma_density(R: float) -> float:
-    """Evaluate the default Planck 2018 Eisenstein-Hu ``sigma(R)``."""
-    return DEFAULT_POWER_SPECTRUM.sigma(R)
+def sigma_density(R: float, z: float = 0.0) -> float:
+    """Evaluate the default Planck 2018 Eisenstein-Hu ``sigma(R, z)``."""
+    return DEFAULT_POWER_SPECTRUM.sigma(R, z)
 
 
-def dsigma_density_dR(R: float) -> float:
-    """Evaluate ``d sigma / dR`` for the default Planck 2018 spectrum."""
-    return DEFAULT_POWER_SPECTRUM.dsigma_dR(R)
+def dsigma_density_dR(R: float, z: float = 0.0) -> float:
+    """Evaluate ``d sigma(R, z) / dR`` for the default Planck 2018 spectrum."""
+    return DEFAULT_POWER_SPECTRUM.dsigma_dR(R, z)
 
 
 def growth_factor(z, cosmology: Cosmology = PLANCK2018):

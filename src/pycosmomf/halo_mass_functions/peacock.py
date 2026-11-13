@@ -45,30 +45,32 @@ class PeacockHaloMassFunction:
         """Return the comoving top-hat radius enclosing mass ``M`` in Mpc."""
         return (3.0 * M / (4.0 * math.pi * self.rho_m)) ** (1.0 / 3.0)
 
-    def _variance_and_derivative(self, M: float) -> tuple[float, float]:
-        """Return the variance ``S(M)`` and its mass derivative ``dS/dM``."""
+    def _variance_and_derivative(self, M: float, z: float = 0.0) -> tuple[float, float]:
+        """Return the variance ``S(M)`` and its mass derivative ``dS/dM`` at redshift z."""
         R = self.mass_to_radius(M)
-        sigma = self.power.sigma(R)
-        dsigma_dR = self.power.dsigma_dR(R)
+        sigma = self.power.sigma(R, z)
+        dsigma_dR = self.power.dsigma_dR(R, z)
 
         S = sigma**2
         dS_dM = 2.0 * sigma * dsigma_dR * R / (3.0 * M)
         return S, dS_dM
 
-    def dndM_unconditional(self, M: float) -> float:
+    def dndM_unconditional(self, M: float, z: float = 0.0) -> float:
         """
-        Unconditional Peacock halo mass function (UMF/HMF).
+        Unconditional Peacock halo mass function (UMF/HMF)  at redshift z.
 
         Parameters
         ----------
         M : float
             Halo mass in Msun.
+        z : float, default=0.0
+            Redshift.
 
         Returns
         -------
         float
-            Number density per unit mass in ``Mpc**-3 Msun**-1``.
+            Number density per unit mass in at redshift z ``Mpc**-3 Msun**-1``.
         """
-        S, dS_dM = self._variance_and_derivative(M)
+        S, dS_dM = self._variance_and_derivative(M, z)
         f = self.crossing.f_unconditional(S)
         return self.rho_m / M * f * abs(dS_dM)

@@ -10,10 +10,10 @@ class _PowerSpectrumLike(Protocol):
 
     cosmology: Cosmology
 
-    def sigma(self, R: float) -> float:
+    def sigma(self, R: float, z: float = 0.0) -> float:
         """Return the RMS density fluctuation at comoving radius ``R``."""
         ...
 
-    def dsigma_dR(self, R: float) -> float:
+    def dsigma_dR(self, R: float, z: float = 0.0) -> float:
         """Return the radius derivative of the RMS density fluctuation."""
         ...

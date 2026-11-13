@@ -113,15 +113,31 @@ not require CAMB.
 Density variance and growth factor
 ----------------------------------
 
-The default density-variance provider can be accessed directly:
+The default density-variance provider can be accessed directly. The variance
+can be evaluated at the present day (z=0) or at any redshift:
 
 .. code-block:: python
 
    from pycosmomf.density import sigma_density
 
+   # At the present day (z=0, default)
    radius = 8.0
-   sigma = sigma_density(radius)
-   print(f"sigma({radius} Mpc) = {sigma:.4f}")
+   sigma_z0 = sigma_density(radius)
+   print(f"sigma({radius} Mpc, z=0) = {sigma_z0:.4f}")
+
+   # At higher redshift
+   z = 2.0
+   sigma_z = sigma_density(radius, z)
+   print(f"sigma({radius} Mpc, z={z}) = {sigma_z:.4f}")
+
+The variance derivative :math:`d\sigma/dR` is also available at any redshift:
+
+.. code-block:: python
+
+   from pycosmomf.density import dsigma_density_dR
+
+   dsigma_dR = dsigma_density_dR(radius, z)
+   print(f"dsigma/dR({radius} Mpc, z={z}) = {dsigma_dR:.4f}")
 
 The density module also exposes a linear growth-factor helper:
 
@@ -217,6 +233,32 @@ This returns a number density per unit mass in ``Mpc^-3 Msun^-1``. For the
 standard excursion-set interpretation, the halo mass is typically chosen to be
 smaller than the conditioning-region mass.
 
+Progenitor and halo-partitioning mass function
+-----------------------------------------------
+
+For merger-tree and halo-assembly calculations, several mass-function classes
+compute the number of halos of mass M₂ at redshift z₂ that partition a halo
+of mass M₁ at a redshift z₁. This is the two-barrier excursion-set
+crossing distribution. The Press–Schechter, linear, Sheth–Tormen, and
+square-root models all support this via ``dNdM_progenitors()``:
+
+.. code-block:: python
+
+   from pycosmomf.halo_mass_functions import PressSchechterHaloMassFunction
+
+   mass_function = PressSchechterHaloMassFunction()
+   M1 = 1.0e12  # Msun (halo at later time)
+   z1 = 0.0     # redshift of M1
+   M2 = 1.0e11  # Msun (progenitor mass)
+   z2 = 5.0     # redshift of progenitors
+
+   progenitor_abundance = mass_function.dNdM_progenitors(M2, z2, M1, z1)
+   print(progenitor_abundance)  # Msun^-1
+
+This function represents the number density per unit mass of progenitor halos.
+It is closely related to the halo-formation-time distributions and is used to
+study hierarchical structure assembly.
+
 First-crossing distributions and collapsed fractions
 ----------------------------------------------------
 
@@ -251,6 +293,39 @@ The barrier models are organized in ``pycosmomf.barriers`` and include:
 
 These models are used by the first-crossing and Volterra-based calculations to
 represent the absorbing barrier in excursion-set theory.
+
+Halo formation times
+--------------------
+
+The ``pycosmomf.halo_formation_times`` module calculates the probability
+distribution of halo-formation redshifts. It provides classes for computing
+the formation-time statistics under different barrier models:
+
+* ``LinearHaloFormationTime``
+* ``PressSchechterHaloFormationTime``
+* ``ShethTormenHaloFormationTime``
+* ``SquareRootHaloFormationTime``
+
+Each class computes the probability that a halo of mass M₁ at redshift z₁
+formed at an earlier redshift z₂. The differential probability distribution
+with respect to the scale factor is also available.
+
+.. code-block:: python
+
+   from pycosmomf.halo_formation_times import PressSchechterHaloFormationTime
+
+   formation = PressSchechterHaloFormationTime()
+   M1 = 1.0e12  # Msun
+   z1 = 0.0  # present day
+   z2 = 5.0  # formation redshift
+
+   # Probability that M1 at z1 has a progenitor at a redshift greater than z2
+   prob = formation.probability_formation(z2, M1, z1)
+
+   # Differential probability with respect to scale factor
+   a2 = 1.0 / (1.0 + z2)  # scale factor at formation
+   a1 = 1.0 / (1.0 + z1)  # scale factor at z1
+   diff_prob = formation.differential_probability_formation(a2, M1, a1)
 
 Comparison with the ``hmf`` package
 -----------------------------------
@@ -293,10 +368,11 @@ Examples and API reference
 --------------------------
 
 Runnable scripts illustrating collapsed fractions, halo mass functions,
-density variance, and Volterra solutions are stored in the repository's
-``examples/`` directory:
+halo formation times, density variance, and Volterra solutions are stored
+in the repository's ``examples/`` directory:
 
 * ``examples/fcoll/``
+* ``examples/halo_formation_times/``
 * ``examples/halo_mass_functions/``
 * ``examples/sigma/``
 * ``examples/volterra/``

@@ -1,11 +1,13 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import factorial
 
 import numpy as np
 from scipy.special import erfc, gamma, gammaincc
 
 from ..barriers.sheth_tormen import ShethTormenBarrier
+from ..constants.cosmology import PLANCK2018, Cosmology
+
 
 @dataclass(frozen=True)
 class ShethTormenFunction:
@@ -24,11 +26,14 @@ class ShethTormenFunction:
         Highest derivative order used in the Taylor approximation.
     p : float, default=0.3
         Exponent parameter for the unconditional distribution.
+    cosmology : Cosmology, default=PLANCK2018
+            Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: ShethTormenBarrier = ShethTormenBarrier()
+    barrier: ShethTormenBarrier = field(default_factory=ShethTormenBarrier)
     nmax: int = 5
     p: float = 0.3
+    cosmology: Cosmology = PLANCK2018
 
     def __post_init__(self):
         """
@@ -94,6 +99,69 @@ class ShethTormenFunction:
         
     f = __call__
 
+    def f_double_barrier(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+        cosmology: Cosmology | None = None,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier first-crossing distribution.
+
+        Parameters
+        ----------
+        S2 : float
+            Final density variance, measured at redshift z2. S2 = S(M2,z2) = S(M2,z=0) D(z2)^2
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
+        z1 : float
+            Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
+
+        Returns
+        -------
+        float
+            Conditional two-barrier first-crossing distribution, or zero when ``S2(z2) <= S1(z2)``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
+        ratio = Dz2/Dz1
+        
+        S2_z2 = S2
+        S1_z2 = S1 * ratio**2
+        
+        delta1_z2 = self.barrier(S1) * ratio
+        
+        # Check barrier ordering at S1_z2.
+        # For the standard ST barrier (gamma > 1/2, beta > 0),
+        # this endpoint check guarantees ordering over [0, S1_z2].
+        B_target = self.barrier(S1_z2)
+        B_initial = delta1_z2
+
+        if B_target <= B_initial:
+            raise ValueError(
+                "Invalid barrier ordering: the target barrier is not "
+                "above the initial barrier at S1_z2."
+            )
+        
+        return self.f(S2_z2, S1_z2, delta1_z2)
+
     def f_unconditional(self, S: float) -> float:
         """
         Evaluate the unconditional ST02 first-crossing distribution.
@@ -122,8 +190,6 @@ class ShethTormenFunction:
                 * delta_c / S**1.5
                 * np.exp(-a * delta_c**2 / (2.0 * S)))
             
-
-
     def _fcoll_secant(
         self,
         S: float,
@@ -262,6 +328,69 @@ class ShethTormenFunction:
         )
 
         return float(np.clip(Fsec + deltaF, 0.0, 1.0))
+
+    def fcoll_double_barrier(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+        cosmology: Cosmology | None = None,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier collapsed fraction.
+
+        Parameters
+        ----------
+        S2 : float
+            Final density variance, measured at redshift z2. S2 = S(M2,z2) = S(M2,z=0) D(z2)^2
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
+        z1 : float
+            Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
+       
+        Returns
+        -------
+        float
+            Conditional two-barrier collapsed fraction, or zero when ``S2(z2) <= S1(z2)``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
+        ratio = Dz2/Dz1
+        
+        S2_z2 = S2
+        S1_z2 = S1 * ratio**2
+        
+        delta1_z2 = self.barrier(S1) * ratio
+        
+        # Check barrier ordering at S1_z2.
+        # For the standard ST barrier (gamma > 1/2, beta > 0),
+        # this endpoint check guarantees ordering over [0, S1_z2].
+        B_target = self.barrier(S1_z2)
+        B_initial = delta1_z2
+
+        if B_target <= B_initial:
+            raise ValueError(
+                "Invalid barrier ordering: the target barrier is not "
+                "above the initial barrier at S1_z2."
+            )
+        
+        return self.fcoll(S2_z2, S1_z2, delta1_z2)
 
     def fcoll_unconditional(self, S: float) -> float:
         """

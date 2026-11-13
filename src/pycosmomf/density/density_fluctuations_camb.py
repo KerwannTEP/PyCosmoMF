@@ -32,7 +32,9 @@ class CAMBPowerSpectrum:
     -----
     Wavenumber ``k`` is in inverse comoving Mpc, and radius ``R`` is in
     comoving Mpc (not Mpc/h). ``sigma(R)`` is linearly extrapolated to
-    redshift zero. Install the optional ``camb`` dependency to use this class.
+    redshift zero. The public ``sigma`` methods can scale these quantities to
+    another redshift using the cosmological linear growth factor. Install the
+    optional ``camb`` dependency to use this class.
     """
 
     cosmology: Cosmology = PLANCK2018
@@ -201,18 +203,18 @@ class CAMBPowerSpectrum:
         result = np.exp(np.interp(np.log(values), self._lnk, np.log(self._pk)))
         return float(result) if values.ndim == 0 else result
 
-    def sigma(self, R: float) -> float:
-        """Evaluate the RMS density fluctuation ``sigma(R)`` for ``R`` in Mpc."""
+    def sigma(self, R: float, z: float = 0.0) -> float:
+        """Evaluate the RMS density fluctuation ``sigma(R, z)`` for ``R`` in Mpc."""
         if not np.isfinite(R) or R <= 0.0:
             raise ValueError("R must be finite and positive.")
-        return float(np.sqrt(self._sigma2(R)))
+        return float(np.sqrt(self._sigma2(R))) * self.growth_factor(z)
 
-    def dsigma_dR(self, R: float) -> float:
-        """Evaluate ``d sigma / dR`` in inverse Mpc for ``R`` in Mpc."""
+    def dsigma_dR(self, R: float, z: float = 0.0) -> float:
+        """Evaluate ``d sigma(R, z) / dR`` in inverse Mpc."""
         if not np.isfinite(R) or R <= 0.0:
             raise ValueError("R must be finite and positive.")
         sigma = self.sigma(R)
-        return self._dsigma2_dR(R) / (2.0 * sigma)
+        return self._dsigma2_dR(R) / (2.0 * sigma) * self.growth_factor(z)
 
     def growth_factor(self, z):
         """Evaluate the linear growth factor normalized to ``D(0) = 1``."""

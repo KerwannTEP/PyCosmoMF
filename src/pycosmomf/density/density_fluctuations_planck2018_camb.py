@@ -9,8 +9,9 @@ class Planck2018CAMBSigmaFit:
     """Analytic fit to Planck 2018 CAMB values of ``sigma(R)``.
 
     The fit is valid for comoving radii from 0.2 ckpc to 10 cGpc, expressed
-    in comoving Mpc. It returns the redshift-zero RMS density fluctuation and
-    its analytic radius derivative.
+    in comoving Mpc. It is calibrated to the redshift-zero RMS density
+    fluctuation and its analytic radius derivative, which are scaled to other
+    redshifts using the Planck 2018 linear growth factor.
     """
 
     min_radius = 2e-4
@@ -61,13 +62,13 @@ class Planck2018CAMBSigmaFit:
         )
         return sigma, dsigma_dR
 
-    def sigma(self, R: float) -> float:
-        """Evaluate ``sigma(R)`` for a comoving radius ``R`` in Mpc."""
-        return self._evaluate(R)[0]
+    def sigma(self, R: float, z: float = 0.0) -> float:
+        """Evaluate ``sigma(R, z)`` for a comoving radius ``R`` in Mpc."""
+        return self._evaluate(R)[0] * self.cosmology.growth_factor(z)
 
-    def dsigma_dR(self, R: float) -> float:
-        """Evaluate the analytic ``d sigma / dR`` in inverse Mpc."""
-        return self._evaluate(R)[1]
+    def dsigma_dR(self, R: float, z: float = 0.0) -> float:
+        """Evaluate ``d sigma(R, z) / dR`` in inverse Mpc."""
+        return self._evaluate(R)[1] * self.cosmology.growth_factor(z)
 
 
 PLANCK2018_CAMB_SIGMA_FIT = Planck2018CAMBSigmaFit()

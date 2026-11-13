@@ -54,22 +54,25 @@ class _InterpolatedPowerSpectrum:
     cosmology: Cosmology
     log_variance_spline: CubicSpline
 
-    def sigma(self, radius: float) -> float:
+    def sigma(self, radius: float, z: float = 0.0) -> float:
         """Return the RMS density fluctuation at comoving radius ``radius``."""
         if radius <= 0.0:
             raise ValueError("R must be positive.")
 
         mass = R_to_M(radius, self.cosmology)
-        return float(np.exp(0.5 * self.log_variance_spline(np.log(mass))))
+        return float(
+            np.exp(0.5 * self.log_variance_spline(np.log(mass)))
+            * self.cosmology.growth_factor(z)
+        )
 
-    def dsigma_dR(self, radius: float) -> float:
+    def dsigma_dR(self, radius: float, z: float = 0.0) -> float:
         """Return ``d sigma / dR`` in inverse comoving Mpc."""
         if radius <= 0.0:
             raise ValueError("R must be positive.")
 
         mass = R_to_M(radius, self.cosmology)
         log_mass = np.log(mass)
-        sigma = self.sigma(radius)
+        sigma = self.sigma(radius, z)
         dlogS_dlogM = self.log_variance_spline(log_mass, 1)
 
         return float(1.5 * sigma * dlogS_dlogM / radius)
@@ -95,12 +98,12 @@ def _interpolated_power(cosmology: Cosmology, dn_dlnk: float = 0.0):
     )
 
 
-def _box_count(mass_function, m_box: float) -> float:
+def _box_count(mass_function, m_box: float, z: float) -> float:
     """Integrate a conditional halo mass function over the box's mass range."""
 
     def integrand(log_mass):
         mass = np.exp(log_mass)
-        return mass_function.dndM_conditional(mass, m_box, 0.0) * mass
+        return mass_function.dndM_conditional(mass, m_box, 0.0, z) * mass
 
     count_density, _ = quad(
         integrand,
@@ -114,12 +117,13 @@ def _box_count(mass_function, m_box: float) -> float:
 def _unconditional_box_count(
     mass_function: ShethTormenHaloMassFunction,
     m_box: float,
+    z: float,
 ) -> float:
     """Integrate an unconditional halo mass function over the box's mass range."""
 
     def integrand(log_mass):
         mass = np.exp(log_mass)
-        return mass_function.dndM_unconditional(mass) * mass
+        return mass_function.dndM_unconditional(mass, z) * mass
 
     count_density, _ = quad(
         integrand,
@@ -134,12 +138,12 @@ def _volterra_box_count(
     cosmology: Cosmology,
     power: _InterpolatedPowerSpectrum,
     m_box: float,
-    delta_c: float,
+    z: float,
 ) -> float:
     """Integrate the numerical Volterra solution for the ST barrier."""
-    s0 = power.sigma(M_to_R(m_box, cosmology)) ** 2
-    s_min = power.sigma(M_to_R(M_MIN, cosmology)) ** 2
-    barrier = ShethTormenBarrier(delta_c=delta_c)
+    s0 = power.sigma(M_to_R(m_box, cosmology), z) ** 2
+    s_min = power.sigma(M_to_R(M_MIN, cosmology), z) ** 2
+    barrier = ShethTormenBarrier(delta_c=DELTA_C)
     variance, crossing, _ = solve_volterra(
         S=s_min,
         S0=s0,
@@ -152,8 +156,8 @@ def _volterra_box_count(
     def integrand(log_mass):
         mass = np.exp(log_mass)
         radius = M_to_R(mass, cosmology)
-        sigma = power.sigma(radius)
-        dsigma_dR = power.dsigma_dR(radius)
+        sigma = power.sigma(radius, z)
+        dsigma_dR = power.dsigma_dR(radius, z)
         dvariance_dmass = 2.0 * sigma * dsigma_dR * radius / (3.0 * mass)
         return (
             cosmology.rho_m_0
@@ -178,10 +182,9 @@ def _counts_at_redshift(
     """Compute expected halo counts for each model at one redshift."""
     rho_m = cosmology.rho_m_0
     m_box = rho_m * L_BOX**3
-    delta_c = DELTA_C / float(cosmology.growth_factor(z))
-    barkana = BarkanaFunction(delta_c=delta_c)
+    barkana = BarkanaFunction(delta_c=DELTA_C)
     crossing_st01 = ShethTormenFunction(
-        barrier=ShethTormenBarrier(a=0.75, delta_c=delta_c),
+        barrier=ShethTormenBarrier(a=0.75, delta_c=DELTA_C),
         p=0.3,
     )
     counts = {
@@ -191,29 +194,32 @@ def _counts_at_redshift(
                 power=power,
             ),
             m_box,
+            z,
         ),
         "extended Press-Schechter": _box_count(
             PressSchechterHaloMassFunction(
-                crossing=PressSchechterFunction(delta_c=delta_c),
+                crossing=PressSchechterFunction(delta_c=DELTA_C),
                 power=power,
             ),
             m_box,
+            z,
         ),
         "hybrid (B&L 2004)": _box_count(
             BarkanaHaloMassFunction(crossing=barkana, power=power),
             m_box,
+            z,
         ),
         "Volterra ST barrier": _volterra_box_count(
             cosmology,
             power,
             m_box,
-            delta_c,
+            z,
         ),
     }
 
     if INCLUDE_ST02:
         crossing_st02 = ShethTormenFunction(
-            barrier=ShethTormenBarrier(delta_c=delta_c)
+            barrier=ShethTormenBarrier(delta_c=DELTA_C)
         )
         counts["extended ST (ST02)"] = _box_count(
             ShethTormenHaloMassFunction(
@@ -221,6 +227,7 @@ def _counts_at_redshift(
                 power=power,
             ),
             m_box,
+            z,
         )
 
     return counts
