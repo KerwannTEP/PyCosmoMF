@@ -204,19 +204,21 @@ class EH98PowerSpectrum:
 
         return self._norm * self._unnormalized_power(k)
 
-    def sigma(self, R: float) -> float:
+    def sigma(self, R: float, z: float = 0.0) -> float:
         """
-        Evaluate the RMS density fluctuation ``sigma(R)``.
+        Evaluate the RMS density fluctuation ``sigma(R, z)``.
 
         Parameters
         ----------
         R : float
             Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated fluctuation.
 
         Returns
         -------
         float
-            RMS density fluctuation at ``R``, extrapolated to redshift zero.
+            RMS density fluctuation at ``R`` and ``z``.
 
         Raises
         ------
@@ -227,16 +229,18 @@ class EH98PowerSpectrum:
         if R <= 0.0:
             raise ValueError("R must be positive.")
 
-        return float(np.sqrt(self._norm * self._sigma2_unnormalized(R)))
+        return float(np.sqrt(self._norm * self._sigma2_unnormalized(R))) * self.growth_factor(z)
 
-    def dsigma_dR(self, R: float) -> float:
+    def dsigma_dR(self, R: float, z: float = 0.0) -> float:
         """
-        Evaluate the radius derivative of the RMS density fluctuation.
+        Evaluate ``d sigma(R, z) / dR``.
 
         Parameters
         ----------
         R : float
             Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated derivative.
 
         Returns
         -------
@@ -254,7 +258,10 @@ class EH98PowerSpectrum:
 
         sigma = self.sigma(R)
 
-        return self._norm * self._dsigma2_dR_unnormalized(R) / (2.0 * sigma)
+        return (
+            self._norm * self._dsigma2_dR_unnormalized(R) / (2.0 * sigma)
+            * self.growth_factor(z)
+        )
 
     def growth_factor(self, z):
         """
