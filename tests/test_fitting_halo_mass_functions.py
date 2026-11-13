@@ -18,10 +18,10 @@ class PowerSpectrumStub:
 
     cosmology = DEFAULT_POWER_SPECTRUM.cosmology
 
-    def sigma(self, radius: float) -> float:
+    def sigma(self, radius: float, z: float = 0.0) -> float:
         return radius**-0.5
 
-    def dsigma_dR(self, radius: float) -> float:
+    def dsigma_dR(self, radius: float, z: float = 0.0) -> float:
         return -0.5 * radius**-1.5
 
 
