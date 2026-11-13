@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import factorial
 
 import numpy as np
@@ -7,6 +7,7 @@ from scipy.special import erfc, gamma, gammaincc
 
 from ..barriers.sheth_tormen import ShethTormenBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
+
 
 @dataclass(frozen=True)
 class ShethTormenFunction:
@@ -29,7 +30,7 @@ class ShethTormenFunction:
             Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: ShethTormenBarrier = ShethTormenBarrier()
+    barrier: ShethTormenBarrier = field(default_factory=ShethTormenBarrier)
     nmax: int = 5
     p: float = 0.3
     cosmology: Cosmology = PLANCK2018
@@ -104,6 +105,7 @@ class ShethTormenFunction:
         z2: float,
         S1: float,
         z1: float,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the conditional two-barrier first-crossing distribution.
@@ -118,6 +120,9 @@ class ShethTormenFunction:
             Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
         z1 : float
             Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
 
         Returns
         -------
@@ -133,8 +138,9 @@ class ShethTormenFunction:
         if z2 < z1:
             raise ValueError("z2 must be greater than or equal to z1.")
 
-        Dz2 = self.cosmology.growth_factor(z2)
-        Dz1 = self.cosmology.growth_factor(z1)
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
         ratio = Dz2/Dz1
         
         S2_z2 = S2
@@ -329,6 +335,7 @@ class ShethTormenFunction:
         z2: float,
         S1: float,
         z1: float,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the conditional two-barrier collapsed fraction.
@@ -343,6 +350,9 @@ class ShethTormenFunction:
             Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
         z1 : float
             Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
        
         Returns
         -------
@@ -358,8 +368,9 @@ class ShethTormenFunction:
         if z2 < z1:
             raise ValueError("z2 must be greater than or equal to z1.")
 
-        Dz2 = self.cosmology.growth_factor(z2)
-        Dz1 = self.cosmology.growth_factor(z1)
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
         ratio = Dz2/Dz1
         
         S2_z2 = S2

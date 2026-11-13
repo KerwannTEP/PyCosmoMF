@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.special import erfc
@@ -21,7 +21,7 @@ class LinearFunction:
         Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: LinearBarrier = LinearBarrier()
+    barrier: LinearBarrier = field(default_factory=LinearBarrier)
     cosmology: Cosmology = PLANCK2018
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
@@ -65,6 +65,7 @@ class LinearFunction:
         z2: float,
         S1: float,
         z1: float,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the conditional two-barrier first-crossing distribution.
@@ -79,6 +80,9 @@ class LinearFunction:
             Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
         z1 : float
             Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
 
         Returns
         -------
@@ -94,8 +98,9 @@ class LinearFunction:
         if z2 < z1:
             raise ValueError("z2 must be greater than or equal to z1.")
 
-        Dz2 = self.cosmology.growth_factor(z2)
-        Dz1 = self.cosmology.growth_factor(z1)
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
         ratio = Dz2/Dz1
         
         S2_z2 = S2
@@ -157,6 +162,7 @@ class LinearFunction:
         z2: float,
         S1: float,
         z1: float,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the conditional two-barrier collapsed fraction.
@@ -171,6 +177,9 @@ class LinearFunction:
             Initial density variance, measured at redshift z1. S1 = S(M1,z1) = S(M1,z=0) D(z1)^2
         z1 : float
             Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
         
         Returns
         -------
@@ -186,8 +195,9 @@ class LinearFunction:
         if z2 < z1:
             raise ValueError("z2 must be greater than or equal to z1.")
 
-        Dz2 = self.cosmology.growth_factor(z2)
-        Dz1 = self.cosmology.growth_factor(z1)
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
         ratio = Dz2/Dz1
         
         S2_z2 = S2
