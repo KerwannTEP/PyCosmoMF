@@ -17,9 +17,9 @@ from pycosmomf.halo_mass_functions import (
     ("mass_function", "method_name"),
     [
         (PressSchechterHaloMassFunction(), "dNdM_progenitors"),
-        (LinearHaloMassFunction(), "dNdM_conditional"),
-        (ShethTormenHaloMassFunction(), "dNdM_conditional"),
-        (SquareRootHaloMassFunction(), "dNdM_conditional"),
+        (LinearHaloMassFunction(), "dNdM_progenitors"),
+        (ShethTormenHaloMassFunction(), "dNdM_progenitors"),
+        (SquareRootHaloMassFunction(), "dNdM_progenitors"),
     ],
 )
 def test_conditional_progenitor_mass_function_formula(mass_function, method_name):
