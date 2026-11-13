@@ -29,6 +29,7 @@ class SquareRootHaloFormationTime:
         z1: float,
         epsabs: float = 1e-5,
         epsrel: float = 1e-5,
+        maxiter: int = 100,
     ) -> float:
         """
         Probability that a halo of mass M1 at z1 has formed at a redshift greater than z2.
@@ -47,6 +48,8 @@ class SquareRootHaloFormationTime:
             Absolute tolerance for numerical integration.
         epsrel : float, default=1e-5
             Relative tolerance for numerical integration.
+        maxiter : int, default=100
+            Maximum number of iterations for the numerical integration.
 
         Returns
         -------
@@ -68,6 +71,7 @@ class SquareRootHaloFormationTime:
             M1,
             epsabs=epsabs,
             epsrel=epsrel,
+            limit=maxiter,
         )
 
         return result
@@ -77,9 +81,10 @@ class SquareRootHaloFormationTime:
         a2: float,
         M1: float,
         a1: float,
-        epsa: float = 1e-3,
-        epsabs: float = 1e-5,
-        epsrel: float = 1e-5,
+        epsa: float = 1e-2,
+        epsabs: float = 1e-4,
+        epsrel: float = 1e-4,
+        maxiter: int = 100,
     ) -> float:
         """
         Differential probability that a halo of mass M1 at growth factor a1 has formed at a2, w.r.t. a2.
@@ -98,6 +103,8 @@ class SquareRootHaloFormationTime:
             Absolute tolerance for numerical integration.
         epsrel : float, default=1e-5
             Relative tolerance for numerical integration.
+        maxiter : int, default=100
+            Maximum number of iterations for the numerical integration.
 
         Returns
         -------
@@ -128,7 +135,7 @@ class SquareRootHaloFormationTime:
         z2_p = 1.0 / a2_p - 1.0
         z2_m = 1.0 / a2_m - 1.0
         
-        P_p = self.probability_formation(z2_p, M1, z1, epsabs, epsrel)
-        P_m = self.probability_formation(z2_m, M1, z1, epsabs, epsrel)
+        P_p = self.probability_formation(z2_p, M1, z1, epsabs, epsrel, maxiter)
+        P_m = self.probability_formation(z2_m, M1, z1, epsabs, epsrel, maxiter)
         
         return (P_p - P_m) / (a2_p - a2_m)
