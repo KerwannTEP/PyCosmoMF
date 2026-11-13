@@ -7,7 +7,8 @@ distributions, collapsed fractions, density-fluctuation calculations, and
 conditional and unconditional halo mass functions.
 
 Start with the :doc:`user guide <user_guide>` for installation and a short
-example, or browse the :doc:`API reference <api/modules>`.
+example, explore the :ref:`tutorial notebooks <tutorial-notebooks>`, or browse
+the :doc:`API reference <api/modules>`.
 
 .. toctree::
    :maxdepth: 2

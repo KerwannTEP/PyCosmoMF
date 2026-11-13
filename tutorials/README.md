@@ -6,12 +6,13 @@ A series of practical guides focused on **how to use the package**, not the phys
 
 These tutorials teach you the package API:
 
-1. **Density Fluctuations** - Using `sigma_density()` and `growth_factor()`
-2. **Halo Mass Functions** - Using different `dndM_unconditional()` models
-3. **Conditional Mass Functions** - Using `dndM_conditional()`
-4. **Progenitor Functions** - Using `dNdM_progenitors()`
-5. **Formation Times** - Using formation time functions
-6. **Complete Workflow** - Combining multiple functions
+1. [Density Fluctuations](01_density_fluctuations.ipynb) - Using `sigma_density()` and `growth_factor()`
+2. [Halo Mass Functions](02_unconditional_hmf.ipynb) - Using different `dndM_unconditional()` models
+3. [Conditional Mass Functions](03_conditional_cmf.ipynb) - Using `dndM_conditional()`
+4. [Progenitor Functions](04_progenitor_hmf.ipynb) - Using `dNdM_progenitors()`
+5. [Formation Times](05_halo_formation_times.ipynb) - Using formation time functions
+6. [Collapsed Mass Fractions](07_collapsed_mass_fraction.ipynb) - Conditional and unconditional Press-Schechter and Sheth-Tormen calculations
+7. [Complete Workflow](06_complete_example.ipynb) - Combining multiple functions
 
 ## Running the Tutorials
 
@@ -82,7 +83,7 @@ Learn to use all available mass function models:
 
 ### Tutorial 3: Conditional Mass Functions
 
-**File:** `03_conditional_hmf.ipynb`
+**File:** `03_conditional_cmf.ipynb`
 
 Learn to use conditional abundances:
 - `dndM_conditional(M, M0, delta0)` - Abundance in a region
@@ -127,9 +128,18 @@ Learn to use halo formation time functions:
 - How to compute formation probabilities
 - How to access differential distributions
 
-### Tutorial 6: Complete Workflow
+### Tutorial 6: Collapsed Mass Fractions
 
-**File:** `06_complete_example.ipynb`
+**File:** `06_collapsed_mass_fraction.ipynb`
+
+Use `fcoll_unconditional(S)` and `fcoll(S, S0, delta0)` to compare
+Press-Schechter and Sheth-Tormen collapsed fractions, including a mass
+threshold example, conversion from nonlinear to linear overdensity, and a plot
+(requires Matplotlib).
+
+### Tutorial 7: Complete Workflow
+
+**File:** `07_complete_example.ipynb`
 
 A realistic workflow combining all package functions:
 - Computing density variance
@@ -160,6 +170,7 @@ The main modules you'll use:
 - `pycosmomf.density` - Density variance functions
 - `pycosmomf.halo_mass_functions` - Mass function models
 - `pycosmomf.halo_formation_times` - Formation time functions
+- `pycosmomf.crossing_laws` - Mass function including first-crossing distributions and collapsed mass fractions.
 
 All other modules are available but less commonly used in basic workflows.
 

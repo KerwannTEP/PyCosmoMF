@@ -364,6 +364,26 @@ The resulting figures are saved next to the script as
 ``compare_unconditional_sheth_tormen_hmf.png``. The ``hmf`` package is used
 only by this example and is not a core PyCosmoMF dependency.
 
+.. _tutorial-notebooks:
+
+Tutorial notebooks
+------------------
+
+The `tutorials guide <https://github.com/KerwannTEP/PyCosmoMF/blob/main/tutorials/README.md>`_
+links to the Jupyter notebooks and describes their contents. They cover density
+fluctuations, unconditional and conditional halo mass functions, progenitors,
+formation times, a complete workflow, and collapsed mass fractions.
+
+To run them from a repository checkout, install PyCosmoMF as described above,
+install Jupyter and Matplotlib, and start Jupyter from the repository root:
+
+.. code-block:: console
+
+   python -m pip install notebook matplotlib
+   jupyter notebook tutorials/
+
+Open a notebook and run its cells in order.
+
 Examples and API reference
 --------------------------
 
