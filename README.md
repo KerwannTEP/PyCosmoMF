@@ -5,6 +5,7 @@
 PyCosmoMF is a Python package for cosmological halo mass functions and excursion-set theory. It brings together analytic barrier models, first-crossing distributions, collapsed-fraction calculations, and density-fluctuation utilities for studying structure formation in CDM-like cosmologies.
 
 For installation and a guided introduction, see the [user guide](docs/user_guide.rst).
+For practical tutorials, see the [tutorials folder](tutorials/) with 6 comprehensive Jupyter notebooks.
 The API reference is generated from the package documentation; its Sphinx
 source index is [modules.rst](docs/api/modules.rst). To view the rendered
 documentation, build it locally using the instructions below.

@@ -5,6 +5,7 @@ Provides tools for:
 - Excursion-set barriers.
 - First-crossing distributions and collapsed mass fractions.
 - Cosmological density variance calculations.
+- Halo formation times.
 """
 
 from . import barriers
