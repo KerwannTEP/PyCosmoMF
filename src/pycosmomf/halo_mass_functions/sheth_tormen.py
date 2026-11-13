@@ -1,7 +1,7 @@
 """Sheth-Tormen halo mass functions."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.sheth_tormen import ShethTormenFunction
@@ -24,7 +24,7 @@ class ShethTormenHaloMassFunction:
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    crossing: ShethTormenFunction = ShethTormenFunction()
+    crossing: ShethTormenFunction = field(default_factory=ShethTormenFunction)
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
 
     # ------------------------------ cosmology --------------------------------
@@ -107,3 +107,51 @@ class ShethTormenHaloMassFunction:
         f = self.crossing.f(S, S0, delta0)
 
         return self.rho_m / M * f * abs(dS_dM)
+
+    def dNdM_conditional(
+        self,
+        M2: float,
+        z2: float,
+        M1: float,
+        z1: float,
+    ) -> float:
+        """
+        Conditional two-barrier halo mass function (CMF).
+        It indicates the number of halos of mass M2 at redshift z2 that partition a halo of mass M1 at redshift z1, per unit mass of M2.
+
+        Parameters
+        ----------
+        M2 : float
+            Halo mass M2 in Msun.
+        z2 : float
+            Redshift of the halo of mass M2.
+        M1 : float
+            Earlier halo mass M1 in Msun.
+        z1 : float
+            Redshift of the halo of mass M1.
+
+        Returns
+        -------
+        float
+            Conditional number of halos per unit mass in
+            ``Msun**-1``.
+        """
+
+        S2, dS2_dM2 = self._variance_and_derivative(M2)
+        S1, _ = self._variance_and_derivative(M1)
+        
+        Dz2 = self.cosmology.growth_factor(z2)
+        Dz1 = self.cosmology.growth_factor(z1)
+        
+        S2_z2 = S2 * Dz2**2
+        S1_z1 = S1 * Dz1**2
+
+        f = self.crossing.f_double_barrier(
+            S2_z2,
+            z2,
+            S1_z1,
+            z1,
+            cosmology=self.cosmology,
+        )
+
+        return M1 / M2 * f * abs(dS2_dM2) * Dz2**2
