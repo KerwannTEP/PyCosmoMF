@@ -226,4 +226,4 @@ def solve_volterra_double_barrier(
     return solve_volterra(S2_z2, S1_z2, delta1_z2, barrier, nbS)
 
 
-__all__ = ["solve_volterra, solve_volterra_double_barrier"]
+__all__ = ["solve_volterra", "solve_volterra_double_barrier"]
