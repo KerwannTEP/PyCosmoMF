@@ -43,7 +43,7 @@ class BarkanaFunction:
         Parameters
         ----------
         S : float
-            Density variance.
+            Density variance at redshift z.
 
         Returns
         -------

@@ -124,11 +124,11 @@ class SquareRootFunction:
         Parameters
         ----------
         S : float
-            Final density variance in the redshift-z convention.
+            Final density variance at redshift z.
         S0 : float
-            Initial density variance in the redshift-z convention; must be strictly positive.
+            Initial density variance at redshift z; must be strictly positive.
         delta0 : float
-            Initial overdensity in the redshift-z convention.
+            Initial overdensity at redshift z.
 
         Returns
         -------
@@ -239,11 +239,11 @@ class SquareRootFunction:
         Parameters
         ----------
         S : float
-            Final density variance in the redshift-z convention.
+            Final density variance at redshift z.
         S0 : float
-            Initial density variance in the redshift-z convention; must be strictly positive.
+            Initial density variance at redshift z; must be strictly positive.
         delta0 : float
-            Initial overdensity in the redshift-z convention.
+            Initial overdensity at redshift z.
 
         Returns
         -------
@@ -347,7 +347,7 @@ class SquareRootFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------
@@ -382,7 +382,7 @@ class SquareRootFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------

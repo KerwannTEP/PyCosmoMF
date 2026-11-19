@@ -59,7 +59,7 @@ class WarrenFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------
@@ -84,7 +84,7 @@ class WarrenFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------

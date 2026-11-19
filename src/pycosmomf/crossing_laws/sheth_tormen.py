@@ -63,11 +63,11 @@ class ShethTormenFunction:
         Parameters
         ----------
         S : float
-            Final density variance in the redshift-z convention.
+            Final density variance at redshift z.
         S0 : float
-            Initial density variance in the redshift-z convention.
+            Initial density variance at redshift z.
         delta0 : float
-            Initial overdensity in the redshift-z convention.
+            Initial overdensity at redshift z.
 
         Returns
         -------
@@ -169,7 +169,7 @@ class ShethTormenFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------
@@ -299,11 +299,11 @@ class ShethTormenFunction:
         Parameters
         ----------
         S : float
-            Final density variance in the redshift-z convention.
+            Final density variance at redshift z.
         S0 : float
-            Initial density variance in the redshift-z convention.
+            Initial density variance at redshift z.
         delta0 : float
-            Initial overdensity in the redshift-z convention.
+            Initial overdensity at redshift z.
 
         Returns
         -------
@@ -399,7 +399,7 @@ class ShethTormenFunction:
         Parameters
         ----------
         S : float
-            Density variance in the redshift-z convention.
+            Density variance at redshift z.
 
         Returns
         -------

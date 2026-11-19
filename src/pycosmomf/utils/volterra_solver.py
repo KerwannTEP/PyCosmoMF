@@ -19,7 +19,7 @@ class _BarrierLike(Protocol):
 
 
 def _P(delta: float, S: float, delta_i: float, S_i: float) -> float:
-    """Evaluate the Gaussian transition density between two variance points."""
+    """Evaluate the Gaussian transition density between two variance points in the redshift-z convention."""
     dS = S - S_i
 
     if dS <= 0.0:
@@ -36,7 +36,7 @@ def _Psi_volterra(
     S_p: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Evaluate the Volterra integral kernel ``Psi(S, S_p)``."""
+    """Evaluate the Volterra integral kernel ``Psi(S, S_p)`` in the redshift-z convention."""
     if S == S_p:
         return 0.0
 
@@ -60,7 +60,7 @@ def _Psi0_volterra(
     delta0: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Evaluate the inhomogeneous Volterra term ``Psi(S, S0)``."""
+    """Evaluate the inhomogeneous Volterra term ``Psi(S, S0)`` in the redshift-z convention."""
     B_S = barrier(S)
 
     tP0 = _P(B_S, S, delta0, S0)
@@ -80,12 +80,12 @@ def solve_volterra(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Solve the Volterra equation for the conditional first-crossing
-    distribution.
+    distribution in the redshift-z convention.
 
     Parameters
     ----------
     S : float
-        Final variance.
+        Final variance in the redshift-z convention.
     S0 : float
         Initial (conditioning) variance.
     delta0 : float

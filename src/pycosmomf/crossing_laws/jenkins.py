@@ -53,7 +53,7 @@ class JenkinsFunction:
         Parameters
         ----------
         S : float
-            Density variance.
+            Density variance at redshift z.
 
         Returns
         -------
@@ -75,7 +75,7 @@ class JenkinsFunction:
         Parameters
         ----------
         S : float
-            Density variance.
+            Density variance at redshift z.
 
         Returns
         -------
