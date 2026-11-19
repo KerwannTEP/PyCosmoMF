@@ -280,8 +280,6 @@ class PressSchechterFunction:
         delta0: float,
         z: float = 0.0,
         cosmology: Cosmology | None = None,
-        epsabs: float = 1e-5,
-        epsrel: float = 1e-5,
     ) -> float:
         """
         Evaluate the conditional collapsed mass fraction by integration in the present-day density convention.
@@ -299,10 +297,6 @@ class PressSchechterFunction:
         cosmology : Cosmology, optional
             Cosmology used for the growth factors. Defaults to this crossing
             model's cosmology.
-        epsabs : float, default=1e-5
-            Absolute tolerance for numerical integration.
-        epsrel : float, default=1e-5
-            Relative tolerance for numerical integration.
 
         Returns
         -------
@@ -321,7 +315,7 @@ class PressSchechterFunction:
         S0_z = S0 * growth**2
         delta0_z = delta0 * growth
 
-        return self.fcoll(S_z, S0_z, delta0_z, epsabs=epsabs, epsrel=epsrel)
+        return self.fcoll(S_z, S0_z, delta0_z)
         
     def f_unconditional_0(
         self,

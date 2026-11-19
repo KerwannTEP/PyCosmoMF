@@ -257,4 +257,4 @@ class BarkanaFunction:
         S0_z = S0 * growth**2
         delta0_z = delta0 * growth
 
-        return self.fcoll(S_z, S0_z, delta0_z, epsabs=epsabs, epsrel=epsrel)
+        return self.fcoll(S_z, S0_z, delta0_z, epsabs, epsrel)
