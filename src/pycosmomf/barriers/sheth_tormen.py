@@ -2,6 +2,8 @@
 import math
 
 from dataclasses import dataclass
+
+from ..constants.cosmology import PLANCK2018, Cosmology
 from ..constants.numerical import DELTA_C
 
 
@@ -31,7 +33,18 @@ class ShethTormenBarrier:
     delta_c: float = DELTA_C
 
     def __call__(self, S: float) -> float:
-        """Evaluate the barrier at variance ``S``."""
+        """Evaluate the constant barrier at variance ``S`` in the redshift-z convention.
+                
+        Parameters
+        ----------
+        S : float
+            Density variance at redshift z ``S = S(z)``
+
+        Returns
+        -------
+        float
+            Barrier at ``S``.
+        """
 
         x = S / (self.a * self.delta_c**2)
 
@@ -45,7 +58,7 @@ class ShethTormenBarrier:
 
     def derivative_n(self, n: int, S: float) -> float:
         """
-        Return the ``n``-th derivative of the barrier with respect to ``S``.
+        Return the ``n``-th derivative of the barrier with respect to ``S`` in the redshift-z convention.
 
         For ``n = 0``, return ``B(S)``. For ``n >= 1``, the derivative is
 
@@ -59,7 +72,7 @@ class ShethTormenBarrier:
         n : int
             Non-negative derivative order.
         S : float
-            Density variance at which to evaluate the derivative.
+            Density variance at redshift z ``S = S(z)`` at which to evaluate the derivative.
 
         Raises
         ------
@@ -89,12 +102,34 @@ class ShethTormenBarrier:
         )
 
     def derivative(self, S: float) -> float:
-        """Return the first derivative of the barrier at variance ``S``."""
+        """Return the first derivative of the barrier at variance ``S`` in the redshift-z convention.
+                
+        Parameters
+        ----------
+        S : float
+            Density variance at redshift z ``S = S(z)``
+
+        Returns
+        -------
+        float
+            Barrier derivative at ``S``.
+        """
 
         return self.derivative_n(1, S)
 
     def second_derivative(self, S: float) -> float:
-        """Return the second derivative of the barrier at variance ``S``."""
+        """Return the second derivative of the barrier at variance ``S`` in the redshift-z convention.
+                
+        Parameters
+        ----------
+        S : float
+            Density variance at redshift z ``S = S(z)``
+
+        Returns
+        -------
+        float
+            Barrier second derivative at ``S``.
+        """
 
         return self.derivative_n(2, S)
 
@@ -106,7 +141,7 @@ class ShethTormenBarrier:
         nmax: int = 5,
     ) -> float:
         """
-        Evaluate the Taylor approximation of the barrier at ``S``.
+        Evaluate the Taylor approximation of the barrier at ``S`` in the redshift-z convention.
 
         ``T(S|S_0, delta_0) = sum((S_0-S)**n / n! * B^(n)(S)) - delta_0``,
         with the sum from ``n = 0`` to ``nmax``.
@@ -114,11 +149,11 @@ class ShethTormenBarrier:
         Parameters
         ----------
         S : float
-            Density variance at which to evaluate the approximation.
+            Density variance at redshift z ``S = S(z)`` at which to evaluate the approximation.
         S_0 : float
-            Initial density variance.
+            Initial density variance at redshift z ``S_0 = S(M_0,z)``.
         delta_0 : float
-            Initial overdensity.
+            Initial overdensity at redshift z.
         nmax : int, default=5
             Highest derivative order in the Taylor expansion.
 
@@ -143,3 +178,33 @@ class ShethTormenBarrier:
             )
 
         return result
+
+    def barrier_z(
+        self,
+        S: float,
+        z: float,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the barrier at redshift ``z`` in the present-day density convention.
+
+        The variance is rescaled as ``S(z) = S(z=0) * D(z)**2`` and the barrier
+        amplitude is expressed in the present-day density convention:
+        ``B_z(S) = B(S * D(z)**2) / D(z)``.
+
+        Parameters
+        ----------
+        S : float
+            Present-day density variance ``S = S(z=0)``
+        z : float
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Barrier at ``S`` and ``z``.
+        """
+        growth = cosmology.growth_factor(z)
+        return self.barrier(S * growth**2) / growth

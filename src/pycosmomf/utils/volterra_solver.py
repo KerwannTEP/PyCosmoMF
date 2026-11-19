@@ -19,7 +19,7 @@ class _BarrierLike(Protocol):
 
 
 def _P(delta: float, S: float, delta_i: float, S_i: float) -> float:
-    """Evaluate the Gaussian transition density between two variance points."""
+    """Evaluate the Gaussian transition density between two variance points in the redshift-z convention."""
     dS = S - S_i
 
     if dS <= 0.0:
@@ -36,7 +36,7 @@ def _Psi_volterra(
     S_p: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Evaluate the Volterra integral kernel ``Psi(S, S_p)``."""
+    """Evaluate the Volterra integral kernel ``Psi(S, S_p)`` in the redshift-z convention."""
     if S == S_p:
         return 0.0
 
@@ -60,7 +60,7 @@ def _Psi0_volterra(
     delta0: float,
     barrier: _BarrierLike,
 ) -> float:
-    """Evaluate the inhomogeneous Volterra term ``Psi(S, S0)``."""
+    """Evaluate the inhomogeneous Volterra term ``Psi(S, S0)`` in the redshift-z convention."""
     B_S = barrier(S)
 
     tP0 = _P(B_S, S, delta0, S0)
@@ -80,16 +80,16 @@ def solve_volterra(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Solve the Volterra equation for the conditional first-crossing
-    distribution.
+    distribution in the redshift-z convention.
 
     Parameters
     ----------
     S : float
-        Final variance.
+        Final variance at redshift z.
     S0 : float
-        Initial (conditioning) variance.
+        Initial (conditioning) variance at redshift z.
     delta0 : float
-        Initial overdensity.
+        Initial overdensity at redshift z.
     barrier : BarrierLike
         Callable barrier implementing ``barrier(S)`` and
         ``barrier.derivative(S)``.
@@ -99,11 +99,11 @@ def solve_volterra(
     Returns
     -------
     listS : ndarray
-        Uniform variance grid.
+        Uniform variance grid at redshift z.
     listfS : ndarray
-        Conditional first-crossing distribution f(S | S0, delta0).
+        Conditional first-crossing distribution f(S | S0, delta0) in the redshift-z convention.
     listF : ndarray
-        Cumulative first-crossing distribution integrated from ``S0``.
+        Cumulative first-crossing distribution integrated from ``S0`` in the redshift-z convention.
 
     Raises
     ------
@@ -226,4 +226,66 @@ def solve_volterra_double_barrier(
     return solve_volterra(S2_z2, S1_z2, delta1_z2, barrier, nbS)
 
 
-__all__ = ["solve_volterra", "solve_volterra_double_barrier"]
+def solve_volterra_0(
+    S: float,
+    S0: float,
+    delta0: float,
+    barrier: _BarrierLike,
+    z: float = 0.0,
+    cosmology: Cosmology = PLANCK2018,
+    nbS: int = 100,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Solve the Volterra equation for the conditional first-crossing
+    distribution in the present-day density convention.
+
+    This function is analogous to ``solve_volterra`` but assumes all variances and overdensities are evaluated at redshift z=0.
+
+    Parameters
+    ----------
+    S : float
+        Final present-day variance ``S = S(z=0)``.
+    S0 : float
+        Initial (conditioning) present-day variance ``S0 = S(z=0)``.
+    delta0 : float
+        Initial present-day overdensity ``delta0 = delta(z=0)``.
+    barrier : BarrierLike
+            Callable barrier implementing ``barrier(S)`` and
+            ``barrier.derivative(S)``.
+    z : float, default=0.0
+        Redshift.
+    cosmology : Cosmology, default=PLANCK2018
+        Cosmology instance used to compute the growth factor.
+    nbS : int, default=100
+        Number of equally spaced variance-grid points, including both endpoints.
+
+    Returns
+    -------
+    listS : ndarray
+        Uniform present-day variance grid.
+    listfS : ndarray
+        Conditional first-crossing distribution f(S | S0, delta0) in the present-day density convention.
+    listF : ndarray
+        Cumulative first-crossing distribution integrated from ``S0`` in the present-day density convention.
+
+    Raises
+    ------
+    ValueError
+        If ``S0 < 0``, ``S <= S0``, or ``nbS < 2``.
+    """
+    
+    growth = cosmology.growth_factor(z)
+    S_z = S * growth**2
+    S0_z = S0 * growth**2
+    delta0_z = delta0 * growth
+    
+    listS, listfS, listF = solve_volterra(S_z, S0_z, delta0_z, barrier, nbS)
+    
+    listS_0 = listS / growth**2
+    listfS_0 = listfS * growth**2
+    listF_0 = listF
+
+    return listS_0, listfS_0, listF_0
+
+
+__all__ = ["solve_volterra", "solve_volterra_double_barrier", "solve_volterra_0"]
