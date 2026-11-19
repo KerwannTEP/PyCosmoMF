@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.special import gamma, gammainc
 
+from ..constants.cosmology import PLANCK2018, Cosmology
+
 
 @dataclass(frozen=True)
 class JenkinsFunction:
@@ -92,3 +94,64 @@ class JenkinsFunction:
             / self.c
             * (1.0 - np.sign(w) * gammainc(shape, abs(w) ** self.c))
         )
+
+    def f_unconditional_0(
+        self,
+        S: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the unconditional first-crossing distribution in the present-day convention.
+
+        The variance is rescaled to the redshift-z convention:
+        ``f0(S) = f(S*D(z)**2) * D(z)**2``.
+
+        Parameters
+        ----------
+        S : float
+            Present-day density variance ``S = S(z=0)``.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        
+        return self.f_unconditional(S_z) * growth**2
+    
+    def fcoll_unconditional_0(
+        self,
+        S: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the unconditional collapsed mass fraction by integration in the present-day density convention.
+
+        Parameters
+        ----------
+        S : float
+            Final present-day variance ``S = S(z=0)``.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed mass fraction in the present-day density convention, or zero when ``S <= 0``.
+
+        """
+
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        
+        return self.fcoll_unconditional(S_z)

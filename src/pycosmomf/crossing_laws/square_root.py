@@ -119,16 +119,16 @@ class SquareRootFunction:
         delta0: float,
     ) -> float:
         """
-        Evaluate the conditional first-crossing distribution.
+        Evaluate the conditional first-crossing distribution in the redshift-z convention.
 
         Parameters
         ----------
         S : float
-            Final density variance.
+            Final density variance in the redshift-z convention.
         S0 : float
-            Initial density variance; must be strictly positive.
+            Initial density variance in the redshift-z convention; must be strictly positive.
         delta0 : float
-            Initial overdensity.
+            Initial overdensity in the redshift-z convention.
 
         Returns
         -------
@@ -234,16 +234,16 @@ class SquareRootFunction:
         delta0: float,
     ) -> float:
         """
-        Evaluate the conditional collapsed fraction.
+        Evaluate the conditional collapsed fraction in the redshift-z convention.
 
         Parameters
         ----------
         S : float
-            Final density variance.
+            Final density variance in the redshift-z convention.
         S0 : float
-            Initial density variance; must be strictly positive.
+            Initial density variance in the redshift-z convention; must be strictly positive.
         delta0 : float
-            Initial overdensity.
+            Initial overdensity in the redshift-z convention.
 
         Returns
         -------
@@ -342,12 +342,12 @@ class SquareRootFunction:
 
     def f_unconditional(self, S: float) -> float:
         """
-        Evaluate the unconditional first-crossing distribution.
+        Evaluate the unconditional first-crossing distribution in the redshift-z convention.
 
         Parameters
         ----------
         S : float
-            Density variance.
+            Density variance in the redshift-z convention.
 
         Returns
         -------
@@ -377,12 +377,12 @@ class SquareRootFunction:
 
     def fcoll_unconditional(self, S: float) -> float:
         """
-        Evaluate the unconditional collapsed fraction.
+        Evaluate the unconditional collapsed fraction in the redshift-z convention.
 
         Parameters
         ----------
         S : float
-            Density variance.
+            Density variance in the redshift-z convention.
 
         Returns
         -------
@@ -407,3 +407,151 @@ class SquareRootFunction:
         return 1.0 - np.exp(
             -self.barrier.beta**2 / 4.0
         ) * value
+        
+    def f_0(
+        self,
+        S: float,
+        S0: float,
+        delta0: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the conditional first-crossing distribution in the present-day convention.
+
+        The variance and initial overdensity are rescaled to the redshift-z convention:
+        ``f0(S|S0,delta0) = f(S*D(z)**2|S0*D(z)**2, delta0*D(z)) * D(z)**2``.
+
+        Parameters
+        ----------
+        S : float
+            Present-day density variance ``S = S(z=0)``.
+        S0 : float
+            Present-day initial density variance ``S = S(M_0,z=0)``.
+        delta0 : float
+            Present-day initial overdensity.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Conditional first-crossing distribution, or zero when ``S <= S0``.
+        """
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        S0_z = S0 * growth**2
+        delta0_z = delta0 * growth
+
+        return self.f(S_z, S0_z, delta0_z) * growth**2
+            
+    def fcoll_0(
+        self,
+        S: float,
+        S0: float,
+        delta0: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+        epsabs: float = 1e-5,
+        epsrel: float = 1e-5,
+    ) -> float:
+        """
+        Evaluate the conditional collapsed mass fraction by integration in the present-day density convention.
+
+        Parameters
+        ----------
+        S : float
+            Final present-day variance ``S = S(z=0)``.
+        S0 : float
+            Initial present-day variance ``S0 = S(M_0,z=0)``.
+        delta0 : float
+            Initial present-day overdensity.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+        epsabs : float, default=1e-5
+            Absolute tolerance for numerical integration.
+        epsrel : float, default=1e-5
+            Relative tolerance for numerical integration.
+
+        Returns
+        -------
+        float
+            Conditional collapsed mass fraction in the present-day density convention, or zero when ``S <= S0``.
+
+        Raises
+        ------
+        ValueError
+            When ``S > S0``, if ``S0 < 0`` or ``delta0 >= delta_c/D(z)``.
+        """
+
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        S0_z = S0 * growth**2
+        delta0_z = delta0 * growth
+
+        return self.fcoll(S_z, S0_z, delta0_z, epsabs=epsabs, epsrel=epsrel)
+                
+    def f_unconditional_0(
+        self,
+        S: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the unconditional first-crossing distribution in the present-day convention.
+
+        The variance is rescaled to the redshift-z convention:
+        ``f0(S) = f(S*D(z)**2) * D(z)**2``.
+
+        Parameters
+        ----------
+        S : float
+            Present-day density variance ``S = S(z=0)``.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Unconditional first-crossing distribution, or zero when ``S <= 0``.
+        """
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        
+        return self.f_unconditional(S_z) * growth**2
+                
+    def fcoll_unconditional_0(
+        self,
+        S: float,
+        z: float = 0.0,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Evaluate the unconditional collapsed mass fraction by integration in the present-day density convention.
+
+        Parameters
+        ----------
+        S : float
+            Final present-day variance ``S = S(z=0)``.
+        z : float, default=0.0
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Unconditional collapsed mass fraction in the present-day density convention, or zero when ``S <= 0``.
+
+        """
+
+        growth = cosmology.growth_factor(z)
+        S_z = S * growth**2
+        
+        return self.fcoll_unconditional(S_z)
