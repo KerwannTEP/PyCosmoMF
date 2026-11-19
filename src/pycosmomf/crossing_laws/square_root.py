@@ -175,7 +175,8 @@ class SquareRootFunction:
         cosmology: Cosmology | None = None,
     ) -> float:
         """
-        Evaluate the conditional two-barrier first-crossing distribution.
+        Evaluate the conditional two-barrier first-crossing distribution in the redshift-z2 convention.
+        The variances taken as input are measured at their respective redshifts, and the function internally converts them to the same redshift-z2 convention.
 
         Parameters
         ----------
@@ -288,7 +289,8 @@ class SquareRootFunction:
         cosmology: Cosmology | None = None,
     ) -> float:
         """
-        Evaluate the conditional two-barrier collapsed fraction.
+        Evaluate the conditional two-barrier collapsed fraction in the redshift-z2 convention.
+        The variances taken as input are measured at their respective redshifts, and the function internally converts them to the same redshift-z2 convention.
 
         Parameters
         ----------
@@ -414,7 +416,7 @@ class SquareRootFunction:
         S0: float,
         delta0: float,
         z: float = 0.0,
-        cosmology: Cosmology = PLANCK2018,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the conditional first-crossing distribution in the present-day convention.
@@ -432,14 +434,16 @@ class SquareRootFunction:
             Present-day initial overdensity.
         z : float, default=0.0
             Redshift.
-        cosmology : Cosmology, default=PLANCK2018
-            Cosmology used to evaluate the linear growth factor.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
 
         Returns
         -------
         float
             Conditional first-crossing distribution, or zero when ``S <= S0``.
         """
+        cosmology = self.cosmology if cosmology is None else cosmology
         growth = cosmology.growth_factor(z)
         S_z = S * growth**2
         S0_z = S0 * growth**2
@@ -453,7 +457,7 @@ class SquareRootFunction:
         S0: float,
         delta0: float,
         z: float = 0.0,
-        cosmology: Cosmology = PLANCK2018,
+        cosmology: Cosmology | None = None,
         epsabs: float = 1e-5,
         epsrel: float = 1e-5,
     ) -> float:
@@ -470,8 +474,9 @@ class SquareRootFunction:
             Initial present-day overdensity.
         z : float, default=0.0
             Redshift.
-        cosmology : Cosmology, default=PLANCK2018
-            Cosmology used to evaluate the linear growth factor.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
         epsabs : float, default=1e-5
             Absolute tolerance for numerical integration.
         epsrel : float, default=1e-5
@@ -487,7 +492,7 @@ class SquareRootFunction:
         ValueError
             When ``S > S0``, if ``S0 < 0`` or ``delta0 >= delta_c/D(z)``.
         """
-
+        cosmology = self.cosmology if cosmology is None else cosmology
         growth = cosmology.growth_factor(z)
         S_z = S * growth**2
         S0_z = S0 * growth**2
@@ -499,7 +504,7 @@ class SquareRootFunction:
         self,
         S: float,
         z: float = 0.0,
-        cosmology: Cosmology = PLANCK2018,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the unconditional first-crossing distribution in the present-day convention.
@@ -513,24 +518,26 @@ class SquareRootFunction:
             Present-day density variance ``S = S(z=0)``.
         z : float, default=0.0
             Redshift.
-        cosmology : Cosmology, default=PLANCK2018
-            Cosmology used to evaluate the linear growth factor.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
 
         Returns
         -------
         float
             Unconditional first-crossing distribution, or zero when ``S <= 0``.
         """
+        cosmology = self.cosmology if cosmology is None else cosmology
         growth = cosmology.growth_factor(z)
         S_z = S * growth**2
-        
+
         return self.f_unconditional(S_z) * growth**2
                 
     def fcoll_unconditional_0(
         self,
         S: float,
         z: float = 0.0,
-        cosmology: Cosmology = PLANCK2018,
+        cosmology: Cosmology | None = None,
     ) -> float:
         """
         Evaluate the unconditional collapsed mass fraction by integration in the present-day density convention.
@@ -541,8 +548,9 @@ class SquareRootFunction:
             Final present-day variance ``S = S(z=0)``.
         z : float, default=0.0
             Redshift.
-        cosmology : Cosmology, default=PLANCK2018
-            Cosmology used to evaluate the linear growth factor.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
 
         Returns
         -------
@@ -551,7 +559,104 @@ class SquareRootFunction:
 
         """
 
+        cosmology = self.cosmology if cosmology is None else cosmology
         growth = cosmology.growth_factor(z)
         S_z = S * growth**2
         
         return self.fcoll_unconditional(S_z)
+    
+    def f_double_barrier_0(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+        cosmology: Cosmology | None = None,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier first-crossing distribution in the present-day density convention.
+
+        Parameters
+        ----------
+        S2 : float
+            Final present-day density variance S2 = S(M2,z=0).
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial present-day density variance S1 = S(M1,z=0).
+        z1 : float
+            Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
+
+        Returns
+        -------
+        float
+            Conditional two-barrier first-crossing distribution, or zero when ``S2 <= S1``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
+        
+        S2_z2 = S2 * Dz2**2
+        S1_z1 = S1 * Dz1**2
+        
+        return self.f_double_barrier(S2_z2, z2, S1_z1, z1, cosmology) * Dz2**2
+            
+    def fcoll_double_barrier_0(
+        self,
+        S2: float,
+        z2: float,
+        S1: float,
+        z1: float,
+        cosmology: Cosmology | None = None,
+    ) -> float:
+        """
+        Evaluate the conditional two-barrier collapsed fraction in the present-day density convention.
+
+        Parameters
+        ----------
+        S2 : float
+            Final present-day density variance S2 = S(M2,z=0).
+        z2 : float
+            Final redshift.
+        S1 : float
+            Initial present-day density variance S1 = S(M1,z=0).
+        z1 : float
+            Initial redshift.
+        cosmology : Cosmology, optional
+            Cosmology used for the growth factors. Defaults to this crossing
+            model's cosmology.
+        
+        Returns
+        -------
+        float
+            Conditional two-barrier collapsed fraction, or zero when ``S2 <= S1``.
+
+        Raises
+        ------
+        ValueError
+            If z2 < z1, or if the target barrier is not above
+            the initial barrier over the relevant variance interval.
+        """
+        if z2 < z1:
+            raise ValueError("z2 must be greater than or equal to z1.")
+
+        cosmology = self.cosmology if cosmology is None else cosmology
+        Dz2 = cosmology.growth_factor(z2)
+        Dz1 = cosmology.growth_factor(z1)
+        
+        S2_z2 = S2 * Dz2**2
+        S1_z1 = S1 * Dz1**2
+        
+        return self.fcoll_double_barrier(S2_z2, z2, S1_z1, z1, cosmology)
