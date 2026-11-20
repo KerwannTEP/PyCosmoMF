@@ -148,6 +148,24 @@ The density module also exposes a linear growth-factor helper:
    D = growth_factor(1.0)
    print(D)
 
+**Planck 2018 CAMB fit**
+
+For applications requiring a faster analytic fit to the Planck 2018 CAMB power
+spectrum, the package includes ``PLANCK2018_CAMB_SIGMA_FIT``. This fit is valid
+over comoving radii from 1 ckpc to 10 cGpc and uses an analytic formula
+calibrated directly to CAMB outputs:
+
+.. code-block:: python
+
+   from pycosmomf.density import PLANCK2018_CAMB_SIGMA_FIT
+
+   sigma = PLANCK2018_CAMB_SIGMA_FIT.sigma(8.0)       # At z=0
+   dsigma_dR = PLANCK2018_CAMB_SIGMA_FIT.dsigma_dR(8.0)
+
+   # At higher redshift
+   sigma_z = PLANCK2018_CAMB_SIGMA_FIT.sigma(8.0, z=2.0)
+   dsigma_dR_z = PLANCK2018_CAMB_SIGMA_FIT.dsigma_dR(8.0, z=2.0)
+
 Unconditional halo mass function
 --------------------------------
 
@@ -270,13 +288,30 @@ fitting models. The fitting models expose ``f_unconditional(S)`` and
 ``fcoll_unconditional(S)`` and can be used independently of the
 halo-mass-function classes.
 
+All barrier classes support both redshift-z and present-day density conventions.
+The redshift-z methods use the convention at a specific redshift, while the
+present-day methods (suffixed with ``_0``) accept present-day parameters:
+
 .. code-block:: python
 
    from pycosmomf.crossing_laws import PressSchechterFunction
+   from pycosmomf.constants.cosmology import PLANCK2018
 
    distribution = PressSchechterFunction()
-   f = distribution.f(10.0, 8.0, 0.2)
-   F = distribution.fcoll(10.0, 8.0, 0.2)
+   z = 2.0
+   D = PLANCK2018.growth_factor(z)
+
+   # Present-day convention: use present-day S(z=0) with redshift parameter
+   S_0, S0_0, delta0_0 = 8.0, 6.0, 0.2
+   f_present = distribution.f_0(S_0, S0_0, delta0_0, z=z)
+   fcoll_present = distribution.fcoll_0(S_0, S0_0, delta0_0, z=z)
+
+   # Equivalent using redshift-z convention: rescale using D(z)
+   S_z = S_0 * D**2
+   S0_z = S0_0 * D**2
+   delta0_z = delta0_0 * D
+   f_z = distribution.f(S_z, S0_z, delta0_z)
+   fcoll_z = distribution.fcoll(S_z, S0_z, delta0_z)
 
 The Volterra solver in ``pycosmomf.utils`` provides a numerical way to solve the
 corresponding barrier-crossing problem for a given barrier model.
@@ -293,6 +328,88 @@ The barrier models are organized in ``pycosmomf.barriers`` and include:
 
 These models are used by the first-crossing and Volterra-based calculations to
 represent the absorbing barrier in excursion-set theory.
+
+Density conventions: redshift-z and present-day
+------------------------------------------------
+
+The package supports two mathematically equivalent density conventions for barriers
+and first-crossing distributions:
+
+**Redshift-z convention** (default)
+   Uses the density variance :math:`S(z)` and overdensity :math:`\delta(z)` both
+   evaluated at redshift z. All standard methods like ``barrier(S)``, ``f(S, S0, delta0)``,
+   and ``fcoll(S, S0, delta0)`` use this convention.
+
+**Present-day convention**
+   Uses present-day density variance :math:`S(z=0)` and present-day overdensity
+   :math:`\delta(z=0)` extrapolated linearly to any redshift. These are accessed
+   via methods with a ``_0`` suffix: ``barrier_z(S, z)``, ``f_0(S, S0, delta0, z)``,
+   ``fcoll_0(S, S0, delta0, z)``, and similar.
+
+The two conventions are related through the linear growth factor :math:`D(z)`
+(normalized to :math:`D(0) = 1`):
+
+.. math::
+
+   S(z) &= S(z=0) \cdot D(z)^2 \\
+   \delta(z) &= \delta(z=0) \cdot D(z)
+
+For barriers, the relationship is:
+
+.. math::
+
+   B_z(S) = \frac{B(S \cdot D(z)^2)}{D(z)}
+
+For conditional first-crossing functions, it is:
+
+.. math::
+
+   f_0(S|S_0, \delta_0, z) = f(S \cdot D(z)^2 | S_0 \cdot D(z)^2, \delta_0 \cdot D(z))
+
+**When to use each convention:**
+
+- Use the **redshift-z convention** when working with simulations or measurements
+  at a specific redshift, where both variance and overdensity are defined at that
+  redshift.
+
+- Use the **present-day convention** when working with observations or simulations
+  that provide present-day density measurements, or when you prefer to parameterize
+  initial conditions at z=0.
+
+**Example: Comparing conventions**
+
+.. code-block:: python
+
+   from pycosmomf.barriers import PressSchechterBarrier
+   from pycosmomf.crossing_laws import PressSchechterFunction
+   from pycosmomf.constants.cosmology import PLANCK2018
+
+   z = 2.0
+   D = PLANCK2018.growth_factor(z)
+
+   # ===== BARRIER EXAMPLE =====
+   barrier = PressSchechterBarrier()
+
+   # Present-day convention: use present-day S(z=0) with redshift
+   S_0 = 8.0
+   B_present_day = barrier.barrier_z(S_0, z=z)
+
+   # Equivalent using redshift-z convention: rescale S using D(z)
+   S_z = S_0 * D**2
+   B_z_convention = barrier.barrier(S_z)
+
+   # ===== CONDITIONAL FIRST-CROSSING EXAMPLE =====
+   func = PressSchechterFunction()
+
+   # Present-day convention: use present-day S(z=0), S0(z=0), delta0(z=0)
+   S_0, S0_0, delta0_0 = 8.0, 6.0, 0.2
+   f_0 = func.f_0(S_0, S0_0, delta0_0, z=z)
+
+   # Equivalent using redshift-z convention: rescale using D(z)
+   S_z = S_0 * D**2
+   S0_z = S0_0 * D**2
+   delta0_z = delta0_0 * D
+   f_z = func.f(S_z, S0_z, delta0_z)
 
 Halo formation times
 --------------------

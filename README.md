@@ -13,11 +13,12 @@ documentation, build it locally using the instructions below.
 ## Features
 
 - **Excursion-set barriers:** Press–Schechter, linear, Sheth–Tormen, and
-  square-root.
+  square-root with both redshift-z and present-day density conventions.
 - **First-crossing distributions:** Press–Schechter, linear, Sheth–Tormen,
   square-root, and Barkana–Loeb prescriptions, with conditional and
   unconditional forms where supported; Warren, Jenkins, and Peacock
-  unconditional fitting models.
+  unconditional fitting models. All support both redshift-z and present-day
+  density conventions for conditional functions.
 - **Collapsed mass fractions:** analytic/model-based calculations and a
   numerical Volterra integral-equation solver.
 - **Halo formation times:** probability distributions of halo-formation
@@ -154,6 +155,65 @@ dndM_conditional = mass_function.dndM_conditional(
     delta0,
 )
 print(f"conditional dn/dM = {dndM_conditional:.4e} Mpc^-3 Msun^-1")
+```
+
+### Present-day density convention
+
+Barriers and first-crossing distributions support two density conventions:
+
+1. **Redshift-z convention** (default): Uses the density variance ``S(z)`` and 
+   overdensity ``delta(z)`` at redshift z. Functions like `barrier(S)`, 
+   `f(S, S0, delta0)`, and `fcoll(S, S0, delta0)` operate in this convention.
+
+2. **Present-day convention**: Uses present-day density variance ``S(z=0)`` and 
+   present-day overdensity ``delta(z=0)`` extrapolated linearly to any redshift. 
+   This is accessible via functions with a `_0` suffix, such as `barrier_z()`, 
+   `f_0()`, and `fcoll_0()`, which accept present-day variance and overdensity 
+   along with a redshift parameter.
+
+The two conventions are mathematically equivalent but differ in parameterization.
+Use the present-day convention when working with observations or simulations that
+provide present-day density measurements. Example:
+
+```python
+from pycosmomf.barriers import PressSchechterBarrier
+from pycosmomf.constants.cosmology import PLANCK2018
+
+barrier = PressSchechterBarrier()
+
+# Redshift-z convention: variance S(z) at some redshift z
+S_z = 10.0
+z = 2.0
+B_z = barrier.barrier(S_z)  # In redshift-z convention
+
+# Present-day convention: use present-day S(z=0) with redshift parameter
+D = PLANCK2018.growth_factor(z)
+S_0 = S_z/D**2  # Present-day variance
+B_0 = barrier.barrier_z(S_0, z=z)  # In present-day convention
+```
+
+For conditional functions, the present-day convention allows specifying overdensities
+as present-day values:
+
+```python
+from pycosmomf.crossing_laws import PressSchechterFunction
+from pycosmomf.constants.cosmology import PLANCK2018
+
+func = PressSchechterFunction()
+z = 2.0
+D = PLANCK2018.growth_factor(z)
+
+# Present-day convention: use present-day S(z=0) with redshift parameter
+S_0, S0_0, delta0_0 = 8.0, 6.0, 0.2
+f_0 = func.f_0(S_0, S0_0, delta0_0, z=z)
+fcoll_0 = func.fcoll_0(S_0, S0_0, delta0_0, z=z)
+
+# Equivalent using redshift-z convention: rescale using D(z)
+S_z = S_0 * D**2
+S0_z = S0_0 * D**2
+delta0_z = delta0_0 * D
+f_z = func.f(S_z, S0_z, delta0_z)
+fcoll_z = func.fcoll(S_z, S0_z, delta0_z)
 ```
 
 For progenitor and halo-partitioning calculations, several mass-function classes
