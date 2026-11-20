@@ -31,7 +31,7 @@ def ludlow_sigma_and_derivative(radii):
 
 def main():
     """Plot sigma(R) and its radius derivative for the Planck cosmology."""
-    radius_min = 5e-4
+    radius_min = 1e-3
     radius_max = 1e4
     radii = np.logspace(np.log10(radius_min), np.log10(radius_max), 100)
 
