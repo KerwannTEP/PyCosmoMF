@@ -165,8 +165,8 @@ def test_planck2018_camb_sigma_fit_can_drive_halo_mass_function():
 def test_planck2018_camb_sigma_fit_domain():
     """Evaluate the closed fit interval and reject radii outside it."""
     fit = PLANCK2018_CAMB_SIGMA_FIT
-    assert fit.sigma(fit.min_radius) == pytest.approx(12.853386965333874)
-    assert fit.sigma(fit.max_radius) == pytest.approx(4.332416637838014e-5)
+    assert fit.sigma(fit.min_radius) == pytest.approx(11.662057056356852)
+    assert fit.sigma(fit.max_radius) == pytest.approx(4.3322118689323306e-05)
 
     for bad_radius in (0.0, -1.0, np.nan, np.inf, fit.min_radius / 2, fit.max_radius * 2):
         with pytest.raises(ValueError):

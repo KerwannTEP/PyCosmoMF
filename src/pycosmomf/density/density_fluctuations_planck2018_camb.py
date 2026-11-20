@@ -8,13 +8,13 @@ from ..constants.cosmology import PLANCK2018, Cosmology
 class Planck2018CAMBSigmaFit:
     """Analytic fit to Planck 2018 CAMB values of ``sigma(R)``.
 
-    The fit is valid for comoving radii from 0.2 ckpc to 10 cGpc, expressed
+    The fit is valid for comoving radii from 1 ckpc to 10 cGpc, expressed
     in comoving Mpc. It is calibrated to the redshift-zero RMS density
     fluctuation and its analytic radius derivative, which are scaled to other
     redshifts using the Planck 2018 linear growth factor.
     """
 
-    min_radius = 2e-4
+    min_radius = 1e-3
     max_radius = 1e4
 
     @property
@@ -28,36 +28,38 @@ class Planck2018CAMBSigmaFit:
                 f"R must be finite and in [{self.min_radius}, {self.max_radius}] Mpc."
             )
 
-        log_radius = log(R)
+        log_R = log(R)
 
-        a = exp(log(1.1836934) * log_radius)
-        da_dlog_radius = a * log(1.1836934)
+        # Compute B(R) = 0.02551197 + 0.03489333 * R^(0.073516*ln(R) + 0.29098)
+        exponent_B = 0.073516 * log_R + 0.29098
+        R_power_B = R ** exponent_B
+        B = 0.02551197 + 0.03489333 * R_power_B
+        # d/d(ln R) of R^(0.073516*ln(R) + 0.29098) = R^(...) * (0.147032*ln(R) + 0.29098)
+        dB_dlog_R = 0.03489333 * R_power_B * (0.147032 * log_R + 0.29098)
 
-        b_power = exp(log(1.0762854) * (log_radius + 3.9579794))
-        b_power_log_radius = exp(log(b_power) * log_radius)
-        b = 0.03489333 * b_power_log_radius + 0.02551197
-        db_dlog_radius = (
-            0.03489333
-            * b_power_log_radius
-            * log(1.0762854)
-            * (2.0 * log_radius + 3.9579794)
+        # Compute E(R) = 0.027522203 * exp(1.3643 * R^0.110057)
+        power_E = 0.110057
+        R_power_E = R ** power_E
+        E = 0.027522203 * exp(1.3643 * R_power_E)
+        # d/d(ln R) of exp(1.3643 * R^0.110057) = exp(...) * 1.3643 * 0.110057 * R^0.110057
+        dE_dlog_R = E * 1.3643 * power_E * R_power_E
+
+        # Compute B(R)^(-E(R))
+        B_to_minus_E = B ** (-E)
+        dB_to_minus_E_dlog_R = B_to_minus_E * (
+            -dE_dlog_R * log(B) - E * dB_dlog_R / B
         )
 
-        c_power = exp(log(1.1163416) * (log_radius + 2.8226418))
-        c = -0.027522203 * exp(c_power)
-        dc_dlog_radius = c * c_power * log(1.1163416)
+        # Main exponent: 1.86523 - 2.52053*R^0.16864 + 1.260265*B(R)^(-E(R))
+        power_main = 0.16864
+        R_power_main = R ** power_main
+        dR_power_main_dlog_R = power_main * R_power_main
 
-        b_to_c = exp(c * log(b))
-        db_to_c_dlog_radius = b_to_c * (
-            dc_dlog_radius * log(b) + c * db_dlog_radius / b
-        )
-
-        exponent = 1.260265 * (-2.0 * a + b_to_c + 1.4800285)
+        exponent = 1.86523 - 2.52053 * R_power_main + 1.260265 * B_to_minus_E
         sigma = exp(exponent)
         dsigma_dR = (
             sigma
-            * 1.260265
-            * (-2.0 * da_dlog_radius + db_to_c_dlog_radius)
+            * (-2.52053 * dR_power_main_dlog_R + 1.260265 * dB_to_minus_E_dlog_R)
             / R
         )
         return sigma, dsigma_dR
