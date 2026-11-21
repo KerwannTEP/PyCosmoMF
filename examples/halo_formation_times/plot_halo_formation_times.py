@@ -16,6 +16,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from pycosmomf.constants import Cosmology
+from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
+from pycosmomf.crossing_laws.press_schechter import PressSchechterFunction
+from pycosmomf.halo_mass_functions.press_schechter import PressSchechterHaloMassFunction
 from pycosmomf.halo_formation_times import PressSchechterHaloFormationTime
 
 # Cosmology from the paper: Omega_m=0.3, h=0.7, sigma_8=0.93, Omega_b*h^2=0.022
@@ -40,7 +43,7 @@ A_FINAL = 1.0
 
 # Scale factor grid for formation
 A_F_MIN = 0.2
-A_F_MAX = 0.95
+A_F_MAX = 0.97
 N_A_F = 50
 
 # Parameters for numerical integration
@@ -50,8 +53,11 @@ EPSREL = 1e-3  # Relative tolerance for numerical integration
 EPSA = 1e-2  # Relative step for the numerical derivative
 
 # Line styles for different M1 values: dash-dotted, dashed, solid, dotted, dashed
-LINE_STYLES = ['-.','--', '-', ':',  '--']
+LINE_STYLES = ["-.", "--", "-", ":", "--"]
 LINE_WIDTHS = [2.0, 4.0, 2.0, 2.0, 2.0]
+
+# Per-process formation-time object, built once by _init_worker
+_FORMATION = None
 
 
 def _make_cosmology() -> Cosmology:
@@ -67,98 +73,108 @@ def _make_cosmology() -> Cosmology:
     )
 
 
-def _compute_diff_prob_point(args: tuple) -> tuple[float, float, float]:
+def _build_formation(cosmology: Cosmology) -> PressSchechterHaloFormationTime:
+    """Build the formation-time object for a given cosmology."""
+    crossing = PressSchechterFunction(cosmology=cosmology)
+    power = EH98PowerSpectrum(cosmology=cosmology)
+    return PressSchechterHaloFormationTime(crossing=crossing, power=power)
+
+
+def _init_worker() -> None:
+    """Pool initializer: build the (expensive) objects once per worker process.
+
+    The cosmology is rebuilt inside each worker, so nothing needs to be pickled.
     """
-    Compute differential probability for a given (a_f, M1) point.
-    
-    This is a module-level function to be pickle-able for multiprocessing.
-    
+    global _FORMATION
+    _FORMATION = _build_formation(_make_cosmology())
+
+
+def _compute_diff_prob_point(args: tuple[int, int, float, float]) -> tuple[int, int, float]:
+    """
+    Compute dP/da_F for one (a_f, M1) point.
+
+    Module-level so it is picklable for multiprocessing.
+
     Parameters
     ----------
     args : tuple
-        (a_f, M1) scale factor and mass pair
-    
+        (i_mass, i_a, a_f, M1): indices into the result array, plus the values.
+
     Returns
     -------
-    tuple[float, float, float]
-        a_f, M1, and dP/da_F value.
+    tuple[int, int, float]
+        (i_mass, i_a, dP/da_F)
     """
-    a_f, m1 = args
-    formation = PressSchechterHaloFormationTime()
-    
+    i_mass, i_a, a_f, m1 = args
     try:
-        dp_da = formation.differential_probability_formation(
+        dp_da = _FORMATION.differential_probability_formation(
             a2=float(a_f),
-            M1=m1,
+            M1=float(m1),
             a1=A_FINAL,
-            epsa=5e-2,  # Larger step for derivative (faster)
-            epsabs=EPSABS,  # Very relaxed tolerance for speed
-            epsrel=EPSREL,  # Very relaxed tolerance for speed
+            epsa=EPSA,
+            epsabs=EPSABS,
+            epsrel=EPSREL,
             maxiter=MAXITER,
         )
     except Exception as e:
-        print(f"Warning: integration failed for a_f={a_f}, M1={m1:.2e}: {e}")
-        dp_da = 0.0
-    
-    return a_f, m1, dp_da
+        print(f"Warning: integration failed for a_f={a_f:.3f}, M1={m1:.2e}: {e}")
+        dp_da = np.nan  # NaN leaves a gap in the plot instead of a fake zero
+    return i_mass, i_a, float(dp_da)
 
 
 def main() -> None:
     """Compute and plot dP(a_F)/da_F for multiple halo masses."""
     cosmology = _make_cosmology()
     print(f"Using cosmology: {cosmology.name}")
-    print(f"Omega_m={cosmology.omega_m:.3f}, h={cosmology.h:.3f}, "
-          f"sigma_8={cosmology.sigma8:.3f}")
+    print(
+        f"Omega_m={cosmology.omega_m:.3f}, h={cosmology.h:.3f}, "
+        f"sigma_8={cosmology.sigma8:.3f}"
+    )
     print(f"M1_VALUES in units of M*={M_STAR:.1e} Msun: {M1_VALUES_IN_M_STAR}")
     print()
 
-    # Create scale factor grid
+    # Scale factor grid
     a_f_values = np.linspace(A_F_MIN, A_F_MAX, N_A_F)
+
+    # All (mass index, a index, a_f, M1) tasks
+    tasks = [
+        (i_m, i_a, a_f, m1)
+        for i_m, m1 in enumerate(M1_VALUES_MSUN)
+        for i_a, a_f in enumerate(a_f_values)
+    ]
+
+    print(f"Computing {len(tasks)} differential probabilities in parallel...")
+    dp_da_grid = np.full((len(M1_VALUES_MSUN), len(a_f_values)), np.nan)
+
+    with ProcessPoolExecutor(
+        max_workers=os.cpu_count() or 1,
+        initializer=_init_worker,
+    ) as executor:
+        for i_m, i_a, dp_da in executor.map(_compute_diff_prob_point, tasks, chunksize=5):
+            dp_da_grid[i_m, i_a] = dp_da
 
     # Create figure
     fig, ax = plt.subplots(figsize=(8, 6))
 
-    # Create all (a_f, M1) pairs for parallel evaluation
-    print("Computing differential probabilities in parallel...")
-    eval_pairs = []
-    for m1 in M1_VALUES_MSUN:
-        for a_f in a_f_values:
-            eval_pairs.append((a_f, m1))
-
-    # Use ProcessPoolExecutor to parallelize over all evaluation points
-    with ProcessPoolExecutor(
-        max_workers=os.cpu_count() or 1,
-    ) as executor:
-        results = list(executor.map(_compute_diff_prob_point, eval_pairs))
-
-    # Reorganize results by mass
-    results_by_mass = {m1: {} for m1 in M1_VALUES_MSUN}
-    for a_f, m1, dp_da in results:
-        results_by_mass[m1][a_f] = dp_da
-
-    # Plot differential probability for each halo mass
-    for m1, linestyle, linewidth, m1_label in zip(M1_VALUES_MSUN, LINE_STYLES, LINE_WIDTHS, M1_VALUES_IN_M_STAR):
+    for i_m, (m1, m1_in_mstar, linestyle, linewidth) in enumerate(
+        zip(M1_VALUES_MSUN, M1_VALUES_IN_M_STAR, LINE_STYLES, LINE_WIDTHS)
+    ):
         print(f"Plotting M1 = 10^{np.log10(m1):.1f} Msun...")
-        
-        # Extract dP/da_F values in the correct order
-        dp_da_values = np.array([results_by_mass[m1][a_f] for a_f in a_f_values])
-        
-        # Plot the curve
         ax.plot(
             a_f_values,
-            np.abs(dp_da_values),
+            np.abs(dp_da_grid[i_m]),
             linestyle,
             color='black',
             linewidth=linewidth,
-            label=f"$M_1 = 10^{{{np.log10(m1):.0f}}}$ $h^{{-1}} M_\\odot$ "
-                  f"($10^{{{np.log10(m1_label):.0f}}}$ $M_*$)",
+            label=(f"$M_1 = 10^{{{np.log10(m1):.0f}}}$ $h^{{-1}} M_\\odot$ "
+                f"($10^{{{np.log10(m1_in_mstar):.0f}}}$ $M_*$)"),
         )
 
     ax.set_xlabel(r"$a_F$ (scale factor at formation)", fontsize=12)
     ax.set_ylabel(r"$\frac{dP(a_F)}{da_F}$", fontsize=12)
     ax.set_xlim(0.2, 1.0)
     ax.set_ylim(0.0, 3.5)
-    ax.grid(True, alpha=0.3, which="both", linestyle='-', linewidth=0.5)
+    ax.grid(True, alpha=0.3, which="both", linestyle="-", linewidth=0.5)
     ax.legend(fontsize=10, loc="upper right")
 
     fig.suptitle(

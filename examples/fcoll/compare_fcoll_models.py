@@ -32,10 +32,10 @@ R0 = M_to_R(M_BOX, COSMO)
 R_min = M_to_R(M_min, COSMO)
 
 barrier_ST = ShethTormenBarrier()
-crossing_ST = ShethTormenFunction()
-crossing_PS = PressSchechterFunction()
+crossing_ST = ShethTormenFunction(cosmology=COSMO)
+crossing_PS = PressSchechterFunction(cosmology=COSMO)
 barrier_SQR = SquareRootBarrier()
-crossing_SQR = SquareRootFunction()
+crossing_SQR = SquareRootFunction(cosmology=COSMO)
 crossing_B04 = BarkanaFunction()
 
 models = (

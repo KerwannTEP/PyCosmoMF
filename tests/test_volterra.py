@@ -119,7 +119,7 @@ def test_linear_volterra():
     delta0 = 0.8
 
     barrier = LinearBarrier()
-    crossing = LinearFunction(barrier=barrier)
+    crossing = LinearFunction()
 
     listS, listfS, listF = solve_volterra(
         S=S,

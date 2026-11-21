@@ -183,10 +183,7 @@ def _counts_at_redshift(
     rho_m = cosmology.rho_m_0
     m_box = rho_m * L_BOX**3
     barkana = BarkanaFunction(delta_c=DELTA_C)
-    crossing_st01 = ShethTormenFunction(
-        barrier=ShethTormenBarrier(a=0.75, delta_c=DELTA_C),
-        p=0.3,
-    )
+    crossing_st01 = ShethTormenFunction(a=0.75)
     counts = {
         "cosmic mean (ST01)": _unconditional_box_count(
             ShethTormenHaloMassFunction(
@@ -218,9 +215,7 @@ def _counts_at_redshift(
     }
 
     if INCLUDE_ST02:
-        crossing_st02 = ShethTormenFunction(
-            barrier=ShethTormenBarrier(delta_c=DELTA_C)
-        )
+        crossing_st02 = ShethTormenFunction()
         counts["extended ST (ST02)"] = _box_count(
             ShethTormenHaloMassFunction(
                 crossing=crossing_st02,

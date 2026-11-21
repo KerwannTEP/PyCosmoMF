@@ -85,20 +85,20 @@ def main() -> None:
         ),
         (
             "Linear",
-            LinearFunction(barrier=linear_barrier),
+            LinearFunction(),
             linear_barrier,
             lambda crossing, S: crossing.f_unconditional(S),
         ),
         (
             "Square root",
-            SquareRootFunction(barrier=square_root_barrier),
+            SquareRootFunction(),
             square_root_barrier,
             lambda crossing, S: crossing.f_unconditional(S),
         ),
         (
             "Barkana–Loeb",
             barkana,
-            PressSchechterBarrier(delta_c=barkana.delta_c),
+            PressSchechterBarrier(),
             lambda crossing, S: crossing.f(S, 0.0, 0.0),
         ),
     )

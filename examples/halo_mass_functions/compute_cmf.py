@@ -115,16 +115,6 @@ def _initialize_worker(masses: np.ndarray, region_mass: float) -> None:
         power=ScaledSigmaProvider(power, REGION_RADIUS_MPC),
     )
     _WORKER_ST = ShethTormenHaloMassFunction(
-        crossing=ShethTormenFunction(
-            barrier=ShethTormenBarrier(
-                a=0.707,
-                beta=0.485,
-                gamma=0.615,
-                delta_c=DELTA_C,
-            ),
-            nmax=5,
-            p=0.3,
-        ),
         power=power,
     )
 

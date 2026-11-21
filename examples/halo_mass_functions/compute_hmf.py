@@ -80,9 +80,6 @@ def _compute_hmf_for_redshift(
         power=_WORKER_POWER,
     )
     sheth_tormen = ShethTormenHaloMassFunction(
-        crossing=ShethTormenFunction(
-            barrier=ShethTormenBarrier(delta_c=DELTA_C)
-        ),
         power=_WORKER_POWER,
     )
 
