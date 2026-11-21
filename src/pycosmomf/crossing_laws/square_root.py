@@ -68,8 +68,10 @@ class SquareRootFunction:
 
     Parameters
     ----------
-    barrier : SquareRootBarrier, default=SquareRootBarrier()
-        Barrier used to calculate the crossing distributions.
+    q : float, default=0.55
+        Parameter controlling the constant barrier contribution.
+    beta : float, default=0.5
+        Amplitude of the square-root term.
     nmax : int, default=21
         Number of terms in the eigenfunction expansion. Must be between 1 and
         the number of tabulated eigenvalues.
@@ -77,9 +79,12 @@ class SquareRootFunction:
         Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: SquareRootBarrier = field(default_factory=SquareRootBarrier)
+    q: float = 0.55
+    beta: float = 0.5
     nmax: int = 21
     cosmology: Cosmology = PLANCK2018
+    
+    barrier: SquareRootBarrier = field(init=False) 
 
     def __post_init__(self):
         """
@@ -96,11 +101,17 @@ class SquareRootFunction:
                 f"nmax must be between 1 and {len(_LIST_LAMBDA)}."
             )
 
-        if not np.isclose(self.barrier.beta, 0.5, rtol=0.0, atol=1e-14):
+        if not np.isclose(self.beta, 0.5, rtol=0.0, atol=1e-14):
             raise ValueError(
                 "The SquareRoot first-crossing expansion is only "
                 "implemented for beta = 0.5."
             )
+            
+        barrier = SquareRootBarrier(
+            q=self.q,
+            beta=self.beta,
+        )
+        object.__setattr__(self, "barrier", barrier)
 
     def _w(self, S0: float, delta0: float) -> float:
         """Return the dimensionless parabolic-cylinder argument."""

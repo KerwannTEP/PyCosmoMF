@@ -7,6 +7,7 @@ from scipy.special import erfc, gamma, gammaincc
 
 from ..barriers.sheth_tormen import ShethTormenBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -20,8 +21,14 @@ class ShethTormenFunction:
 
     Parameters
     ----------
-    barrier : ShethTormenBarrier, default=ShethTormenBarrier()
-        Barrier used to calculate the crossing distributions.
+    a : float, default=0.707
+        Ellipsoidal-collapse parameter.
+    beta : float, default=0.485
+        Barrier amplitude parameter.
+    gamma : float, default=0.615
+        Barrier exponent parameter.
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
     nmax : int, default=5
         Highest derivative order used in the Taylor approximation.
     p : float, default=0.3
@@ -30,10 +37,15 @@ class ShethTormenFunction:
             Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: ShethTormenBarrier = field(default_factory=ShethTormenBarrier)
+    a: float = 0.707
+    beta: float = 0.485
+    gamma: float = 0.615
+    delta_c: float = DELTA_C
     nmax: int = 5
     p: float = 0.3
     cosmology: Cosmology = PLANCK2018
+    
+    barrier: ShethTormenBarrier = field(init=False) 
 
     def __post_init__(self):
         """
@@ -49,6 +61,14 @@ class ShethTormenFunction:
         
         if not 0.0 <= self.p < 0.5:
             raise ValueError("p must satisfy 0 <= p < 1/2.")
+        
+        barrier = ShethTormenBarrier(
+            a=self.a,
+            beta=self.beta,
+            gamma=self.gamma,
+            delta_c=self.delta_c,
+        )
+        object.__setattr__(self, "barrier", barrier)
 
 
     def __call__(

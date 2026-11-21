@@ -6,6 +6,7 @@ from scipy.special import erfc
 
 from ..barriers.linear import LinearBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -15,15 +16,23 @@ class LinearFunction:
 
     Parameters
     ----------
-    barrier : LinearBarrier, default=LinearBarrier()
-        Barrier used to calculate the crossing distributions.
+    alpha : float, default=DELTA_C
+            Barrier value at ``S = 0``.
+    gamma : float, default=1.0
+        Slope of the barrier with respect to ``S``.
     cosmology : Cosmology, default=PLANCK2018
         Cosmological parameters used to compute and normalize the spectrum.
     """
 
-    barrier: LinearBarrier = field(default_factory=LinearBarrier)
+    alpha: float = DELTA_C
+    gamma: float = 1.0
     cosmology: Cosmology = PLANCK2018
-
+    
+    barrier: LinearBarrier = field(init=False) 
+    
+    def __post_init__(self):
+        object.__setattr__(self, 'barrier', LinearBarrier(alpha=self.alpha, gamma=self.gamma))
+    
     def __call__(self, S: float, S0: float, delta0: float) -> float:
         """
         Evaluate the conditional first-crossing distribution in the redshift-z convention.
