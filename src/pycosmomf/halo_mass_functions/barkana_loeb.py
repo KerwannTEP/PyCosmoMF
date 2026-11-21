@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.barkana_loeb import BarkanaFunction
 from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -15,8 +16,14 @@ class BarkanaHaloMassFunction:
 
     Parameters
     ----------
-    crossing : BarkanaFunction, default=BarkanaFunction()
-        Conditional first-crossing law.
+    A : float, default=0.322
+        Sheth-Tormen (2001) normalization parameter.
+    a : float, default=0.75
+        Sheth-Tormen (2001) parameter.
+    q : float, default=0.3
+        Sheth-Tormen (2001) exponent parameter.
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
@@ -25,9 +32,17 @@ class BarkanaHaloMassFunction:
     -----
     This model provides only the conditional mass function.
     """
-
-    crossing: BarkanaFunction = field(default_factory=BarkanaFunction)
+    
+    # Sheth-Tormen (2001) parameters
+    A: float = 0.322
+    a: float = 0.75
+    q: float = 0.3
+    delta_c: float = DELTA_C
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: BarkanaFunction = field(init=False)
+    
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', BarkanaFunction(A=self.A, a=self.a, q=self.q, delta_c=self.delta_c))
 
     # ------------------------------ cosmology --------------------------------
     @property

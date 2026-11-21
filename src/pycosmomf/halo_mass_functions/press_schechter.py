@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.press_schechter import PressSchechterFunction
 from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -15,17 +16,20 @@ class PressSchechterHaloMassFunction:
 
     Parameters
     ----------
-    crossing : PressSchechterFunction, default=PressSchechterFunction()
-        First-crossing law used to calculate conditional and unconditional
-        mass functions.
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    crossing: PressSchechterFunction = field(default_factory=PressSchechterFunction)
+    delta_c: float = DELTA_C
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
-
+    crossing: PressSchechterFunction = field(init=False)
+    
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', PressSchechterFunction(delta_c=self.delta_c, cosmology=self.power.cosmology))
+        
     # ------------------------------ cosmology --------------------------------
     @property
     def cosmology(self) -> Cosmology:

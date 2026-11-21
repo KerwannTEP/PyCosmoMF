@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..constants.cosmology import Cosmology
+from ..constants.numerical import DELTA_C
 from ..crossing_laws.linear import LinearFunction
 from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 
@@ -15,16 +16,22 @@ class LinearHaloMassFunction:
 
     Parameters
     ----------
-    crossing : LinearFunction, default=LinearFunction()
-        First-crossing law used to calculate conditional and unconditional
-        mass functions.
+    alpha : float, default=DELTA_C
+        Barrier value at ``S = 0``.
+    gamma : float, default=1.0
+        Slope of the barrier with respect to ``S``.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    crossing: LinearFunction = field(default_factory=LinearFunction)
+    alpha: float = DELTA_C
+    gamma: float = 1.0
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: LinearFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', LinearFunction(alpha=self.alpha, gamma=self.gamma, cosmology=self.power.cosmology))
 
     # ------------------------------ cosmology --------------------------------
     @property

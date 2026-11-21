@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.peacock import PeacockFunction
 from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -15,8 +16,14 @@ class PeacockHaloMassFunction:
 
     Parameters
     ----------
-    crossing : PeacockFunction, default=PeacockFunction()
-        Unconditional first-crossing law.
+    a : float, default=1.529
+        Coefficient in the collapsed-fraction denominator.
+    b : float, default=0.704
+        Power-law exponent in the collapsed-fraction denominator.
+    c : float, default=0.412
+        Exponential cutoff coefficient.
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
@@ -26,9 +33,16 @@ class PeacockHaloMassFunction:
     This model provides only the unconditional mass function.
     """
 
-    crossing: PeacockFunction = field(default_factory=PeacockFunction)
+    a: float = 1.529
+    b: float = 0.704
+    c: float = 0.412
+    delta_c: float = DELTA_C
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: PeacockFunction = field(init=False)
 
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', PeacockFunction(a=self.a, b=self.b, c=self.c, delta_c=self.delta_c))
+    
     # ------------------------------ cosmology --------------------------------
     @property
     def cosmology(self) -> Cosmology:

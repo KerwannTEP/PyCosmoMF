@@ -15,8 +15,16 @@ class WarrenHaloMassFunction:
 
     Parameters
     ----------
-    crossing : WarrenFunction, default=WarrenFunction()
-        Unconditional first-crossing law.
+    A : float, default=0.193
+        Overall amplitude.
+    B : float, default=2.184
+        Amplitude of the power-law term.
+    C : float, default=1.550
+        Power-law exponent.
+    D : float, default=1.186
+        Exponential cutoff parameter.
+    E : float, default=1.0
+        Constant term in the multiplicity fit.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
@@ -26,8 +34,16 @@ class WarrenHaloMassFunction:
     This model provides only the unconditional mass function.
     """
 
-    crossing: WarrenFunction = field(default_factory=WarrenFunction)
+    A: float = 0.193
+    B: float = 2.184
+    C: float = 1.550
+    D: float = 1.186
+    E: float = 1.0
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: WarrenFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', WarrenFunction(A=self.A, B=self.B, C=self.C, D=self.D, E=self.E))
 
     # ------------------------------ cosmology --------------------------------
     @property

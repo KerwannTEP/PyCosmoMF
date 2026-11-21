@@ -15,16 +15,27 @@ class SquareRootHaloMassFunction:
 
     Parameters
     ----------
-    crossing : SquareRootFunction, default=SquareRootFunction()
-        First-crossing law used to calculate conditional and unconditional
-        mass functions.
+    q : float, default=0.55
+        Parameter controlling the constant barrier contribution.
+    beta : float, default=0.5
+        Amplitude of the square-root term.
+    nmax : int, default=21
+        Number of terms in the eigenfunction expansion. Must be between 1 and
+        the number of tabulated eigenvalues.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    crossing: SquareRootFunction = field(default_factory=SquareRootFunction)
+    q: float = 0.55
+    beta: float = 0.5
+    nmax: int = 21
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    
+    crossing: SquareRootFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', SquareRootFunction(q=self.q, beta=self.beta, nmax=self.nmax, cosmology=self.power.cosmology))
 
     # ------------------------------ cosmology --------------------------------
     @property

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.sheth_tormen import ShethTormenFunction
 from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
+from ..constants.numerical import DELTA_C
 
 
 @dataclass(frozen=True)
@@ -15,16 +16,34 @@ class ShethTormenHaloMassFunction:
 
     Parameters
     ----------
-    crossing : ShethTormenFunction, default=ShethTormenFunction()
-        First-crossing law used to calculate conditional and unconditional
-        mass functions.
+    a : float, default=0.707
+        Ellipsoidal-collapse parameter.
+    beta : float, default=0.485
+        Barrier amplitude parameter.
+    gamma : float, default=0.615
+        Barrier exponent parameter.
+    delta_c : float, default=DELTA_C
+        Critical overdensity.
+    nmax : int, default=5
+        Highest derivative order used in the Taylor approximation.
+    p : float, default=0.3
+        Exponent parameter for the unconditional distribution.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    crossing: ShethTormenFunction = field(default_factory=ShethTormenFunction)
+    a: float = 0.707
+    beta: float = 0.485
+    gamma: float = 0.615
+    delta_c: float = DELTA_C
+    nmax: int = 5
+    p: float = 0.3
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: ShethTormenFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', ShethTormenFunction(a=self.a, beta=self.beta, gamma=self.gamma, delta_c=self.delta_c, nmax=self.nmax, p=self.p, cosmology=self.power.cosmology))
 
     # ------------------------------ cosmology --------------------------------
     @property

@@ -15,8 +15,12 @@ class JenkinsHaloMassFunction:
 
     Parameters
     ----------
-    crossing : JenkinsFunction, default=JenkinsFunction()
-        Unconditional first-crossing law.
+    A : float, default=0.315
+        Overall amplitude.
+    b : float, default=0.61
+        Offset in the logarithmic variance variable.
+    c : float, default=3.8
+        Exponent of the absolute logarithmic variable.
     power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
         Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
         The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
@@ -26,8 +30,14 @@ class JenkinsHaloMassFunction:
     This model provides only the unconditional mass function.
     """
 
-    crossing: JenkinsFunction = field(default_factory=JenkinsFunction)
+    A: float = 0.315
+    b: float = 0.61
+    c: float = 3.8
     power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    crossing: JenkinsFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'crossing', JenkinsFunction(A=self.A, b=self.b, c=self.c))
 
     # ------------------------------ cosmology --------------------------------
     @property
