@@ -5,8 +5,7 @@ from dataclasses import dataclass, field
 
 from ..constants.cosmology import Cosmology
 from ..crossing_laws.barkana_loeb import BarkanaFunction
-from ..density import DEFAULT_POWER_SPECTRUM
-from ._types import _PowerSpectrumLike
+from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 
 
 @dataclass(frozen=True)

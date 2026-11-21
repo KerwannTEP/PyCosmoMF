@@ -7,6 +7,7 @@ from .density_fluctuations_planck2018_camb import (
     PLANCK2018_CAMB_SIGMA_FIT,
     Planck2018CAMBSigmaFit,
 )
+from ._types import _PowerSpectrumLike
 
 DEFAULT_POWER_SPECTRUM = EH98PowerSpectrum(PLANCK2018)
 
@@ -49,4 +50,5 @@ __all__ = [
     "dsigma_density_dR",
     "growth_factor",
     "sigma_density",
+    "_PowerSpectrumLike",
 ]
