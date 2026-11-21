@@ -4,23 +4,32 @@ from dataclasses import dataclass, field
 
 from scipy.integrate import quad
 
+from ..crossing_laws.linear import LinearFunction
+from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 from ..halo_mass_functions.linear import LinearHaloMassFunction
 
 
 @dataclass(frozen=True)
 class LinearHaloFormationTime:
     """
-    Press-Schechter halo formation time.
-
+    Linear-barrier halo formation time.
+    
     Parameters
     ----------
-    halo : LinearHaloMassFunction, default=LinearHaloMassFunction()
-        Halo mass functions
+    crossing : LinearFunction, default=LinearFunction()
+        First-crossing law used to calculate conditional and unconditional
+        mass functions.
+    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
+        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
+        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
-
-    halo: LinearHaloMassFunction = field(
-        default_factory=LinearHaloMassFunction
-    )
+    
+    crossing: LinearFunction = field(default_factory=LinearFunction)
+    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    halo: LinearHaloMassFunction = field(init=False) 
+    
+    def __post_init__(self):
+        object.__setattr__(self, 'halo', LinearHaloMassFunction(crossing=self.crossing, power=self.power))
     
     def probability_formation(
         self,

@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 from scipy.integrate import quad
 
+from ..crossing_laws.press_schechter import PressSchechterFunction
+from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 from ..halo_mass_functions.press_schechter import PressSchechterHaloMassFunction
 
 
@@ -14,13 +16,20 @@ class PressSchechterHaloFormationTime:
 
     Parameters
     ----------
-    halo : PressSchechterHaloMassFunction, default=PressSchechterHaloMassFunction()
-        Halo mass functions
+    crossing : PressSchechterFunction, default=PressSchechterFunction()
+        First-crossing law used to calculate conditional and unconditional
+        mass functions.
+    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
+        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
+        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    halo: PressSchechterHaloMassFunction = field(
-        default_factory=PressSchechterHaloMassFunction
-    )
+    crossing: PressSchechterFunction = field(default_factory=PressSchechterFunction)
+    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    halo: PressSchechterHaloMassFunction = field(init=False) 
+    
+    def __post_init__(self):
+        object.__setattr__(self, 'halo', PressSchechterHaloMassFunction(crossing=self.crossing, power=self.power))
     
     def probability_formation(
         self,

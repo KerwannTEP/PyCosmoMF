@@ -4,23 +4,32 @@ from dataclasses import dataclass, field
 
 from scipy.integrate import quad
 
+from ..crossing_laws.square_root import SquareRootFunction
+from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 from ..halo_mass_functions.square_root import SquareRootHaloMassFunction
 
 
 @dataclass(frozen=True)
 class SquareRootHaloFormationTime:
     """
-    Press-Schechter halo formation time.
+    Square-root-barrier halo formation time.
 
     Parameters
     ----------
-    halo : SquareRootHaloMassFunction, default=SquareRootHaloMassFunction()
-        Halo mass functions
+    crossing : SquareRootFunction, default=SquareRootFunction()
+        First-crossing law used to calculate conditional and unconditional
+        mass functions.
+    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
+        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
+        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    halo: SquareRootHaloMassFunction = field(
-        default_factory=SquareRootHaloMassFunction
-    )
+    crossing: SquareRootFunction = field(default_factory=SquareRootFunction)
+    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    halo: SquareRootHaloMassFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "halo", SquareRootHaloMassFunction(crossing=self.crossing, power=self.power))
     
     def probability_formation(
         self,

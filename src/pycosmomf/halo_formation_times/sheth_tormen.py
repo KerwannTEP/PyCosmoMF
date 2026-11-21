@@ -4,23 +4,32 @@ from dataclasses import dataclass, field
 
 from scipy.integrate import quad
 
+from ..crossing_laws.sheth_tormen import ShethTormenFunction
+from ..density import DEFAULT_POWER_SPECTRUM, _PowerSpectrumLike
 from ..halo_mass_functions.sheth_tormen import ShethTormenHaloMassFunction
 
 
 @dataclass(frozen=True)
 class ShethTormenHaloFormationTime:
     """
-    Press-Schechter halo formation time.
+    Sheth-Tormen halo formation time.
 
     Parameters
     ----------
-    halo : ShethTormenHaloMassFunction, default=ShethTormenHaloMassFunction()
-        Halo mass functions
+    crossing : ShethTormenFunction, default=ShethTormenFunction()
+        First-crossing law used to calculate conditional and unconditional
+        mass functions.
+    power : power-spectrum provider, default=DEFAULT_POWER_SPECTRUM
+        Provider of ``cosmology``, ``sigma(R)``, and ``dsigma_dR``.
+        The default uses the Eisenstein-Hu no-wiggle spectrum with Planck 2018.
     """
 
-    halo: ShethTormenHaloMassFunction = field(
-        default_factory=ShethTormenHaloMassFunction
-    )
+    crossing: ShethTormenFunction = field(default_factory=ShethTormenFunction)
+    power: _PowerSpectrumLike = DEFAULT_POWER_SPECTRUM
+    halo: ShethTormenHaloMassFunction = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "halo", ShethTormenHaloMassFunction(crossing=self.crossing, power=self.power))
     
     def probability_formation(
         self,
