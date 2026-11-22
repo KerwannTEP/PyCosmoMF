@@ -11,7 +11,7 @@ import numpy as np
 # Physical constants
 C_LIGHT = 299792.458       # km / s
 G_NEWTON = 4.30091727e-9   # Mpc (km/s)^2 / Msun
-
+KM_S_MPC_TO_PER_MYR = 3.15576e13 / 3.0856775814913673e19   # ≈ 1.022712e-6
 
 @dataclass(frozen=True)
 class Cosmology:
@@ -187,6 +187,10 @@ class Cosmology:
     def H(self, z):
         """Return the Hubble parameter at redshift ``z`` in km/s/Mpc."""
         return self.H0 * self.E(z)
+    
+    def H_Myr(self, z):
+        """Return the Hubble parameter at redshift ``z`` in Myr^-1."""
+        return self.H(z) * KM_S_MPC_TO_PER_MYR
 
     def omega_m_z(self, z):
         """Return the matter density parameter at redshift ``z``."""
