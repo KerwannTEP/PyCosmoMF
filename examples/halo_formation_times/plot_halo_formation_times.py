@@ -77,7 +77,7 @@ def _build_formation(cosmology: Cosmology) -> PressSchechterHaloFormationTime:
     """Build the formation-time object for a given cosmology."""
     crossing = PressSchechterFunction(cosmology=cosmology)
     power = EH98PowerSpectrum(cosmology=cosmology)
-    return PressSchechterHaloFormationTime(crossing=crossing, power=power)
+    return PressSchechterHaloFormationTime(power=power)
 
 
 def _init_worker() -> None:

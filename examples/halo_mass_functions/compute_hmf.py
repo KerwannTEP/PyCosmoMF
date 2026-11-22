@@ -76,7 +76,6 @@ def _compute_hmf_for_redshift(
         raise RuntimeError("HMF worker was not initialized.")
 
     press_schechter = PressSchechterHaloMassFunction(
-        crossing=PressSchechterFunction(delta_c=DELTA_C),
         power=_WORKER_POWER,
     )
     sheth_tormen = ShethTormenHaloMassFunction(

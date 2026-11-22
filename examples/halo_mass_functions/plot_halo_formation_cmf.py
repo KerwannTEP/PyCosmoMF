@@ -98,7 +98,6 @@ def _compute_cmf_worker(m1: float, z2: float) -> tuple[float, np.ndarray, np.nda
 
     # Create HMF instance
     hmf = PressSchechterHaloMassFunction(
-        crossing=PressSchechterFunction(),
         power=power,
     )
 

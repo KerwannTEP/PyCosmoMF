@@ -182,12 +182,10 @@ def _counts_at_redshift(
     """Compute expected halo counts for each model at one redshift."""
     rho_m = cosmology.rho_m_0
     m_box = rho_m * L_BOX**3
-    barkana = BarkanaFunction(delta_c=DELTA_C)
-    crossing_st01 = ShethTormenFunction(a=0.75)
     counts = {
         "cosmic mean (ST01)": _unconditional_box_count(
             ShethTormenHaloMassFunction(
-                crossing=crossing_st01,
+                a=0.75,
                 power=power,
             ),
             m_box,
@@ -195,14 +193,13 @@ def _counts_at_redshift(
         ),
         "extended Press-Schechter": _box_count(
             PressSchechterHaloMassFunction(
-                crossing=PressSchechterFunction(delta_c=DELTA_C),
                 power=power,
             ),
             m_box,
             z,
         ),
         "hybrid (B&L 2004)": _box_count(
-            BarkanaHaloMassFunction(crossing=barkana, power=power),
+            BarkanaHaloMassFunction(power=power),
             m_box,
             z,
         ),
@@ -215,10 +212,8 @@ def _counts_at_redshift(
     }
 
     if INCLUDE_ST02:
-        crossing_st02 = ShethTormenFunction()
         counts["extended ST (ST02)"] = _box_count(
             ShethTormenHaloMassFunction(
-                crossing=crossing_st02,
                 power=power,
             ),
             m_box,

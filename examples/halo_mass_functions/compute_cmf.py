@@ -111,7 +111,6 @@ def _initialize_worker(masses: np.ndarray, region_mass: float) -> None:
     _WORKER_MASSES = masses
     _WORKER_REGION_MASS = region_mass
     _WORKER_EPS = PressSchechterHaloMassFunction(
-        crossing=PressSchechterFunction(delta_c=DELTA_C),
         power=ScaledSigmaProvider(power, REGION_RADIUS_MPC),
     )
     _WORKER_ST = ShethTormenHaloMassFunction(
