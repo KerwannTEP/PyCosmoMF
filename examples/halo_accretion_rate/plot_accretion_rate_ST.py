@@ -13,13 +13,13 @@ Omega_m=0.3, h=0.7, sigma_8=0.93, Omega_b*h^2=0.022
 import os
 from multiprocessing import Pool
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 from pycosmomf.constants import Cosmology
 from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
-from pycosmomf.halo_accretion_rate.press_schechter import (
-    PressSchechterHaloAccretionRate,
+from pycosmomf.halo_accretion_rate.sheth_tormen import (
+    ShethTormenHaloAccretionRate,
 )
 
 # Cosmology from the paper: Omega_m=0.3, h=0.7, sigma_8=0.93, Omega_b*h^2=0.022
@@ -30,7 +30,7 @@ OMEGA_B = 0.022 / H_REDUCED**2
 SIGMA8 = 0.93
 N_S = 0.96
 TCMB = 2.7255
-EPSZ = 1e-10
+EPSZ = 1e-5
 
 
 def _make_cosmology() -> Cosmology:
@@ -54,7 +54,7 @@ _HAR = None
 def _init_worker():
     global _HAR
     cosmo = _make_cosmology()
-    _HAR = PressSchechterHaloAccretionRate(power=EH98PowerSpectrum(cosmology=cosmo))
+    _HAR = ShethTormenHaloAccretionRate(power=EH98PowerSpectrum(cosmology=cosmo))
 
 
 def _task_d2R(args):
@@ -70,7 +70,6 @@ def _task_total(args):
 # ------------------------------- main -------------------------------------
 def main():
     cosmology = _make_cosmology()
-    figsize = (8, 6)
     n_proc = os.cpu_count()
 
     dM_over_M2 = np.logspace(-3, 5, 50)
@@ -136,7 +135,7 @@ def main():
     ax4.legend(fontsize=10, loc="upper right")
 
     fig.tight_layout()
-    fig.savefig("accretion_rates.png", dpi=150)
+    fig.savefig("accretion_rates_ST.png", dpi=150)
     plt.show()
 
 
