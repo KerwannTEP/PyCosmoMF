@@ -208,3 +208,37 @@ class ShethTormenBarrier:
         """
         growth = cosmology.growth_factor(z)
         return self.barrier(S * growth**2) / growth
+    
+    def derivative_z_barrier_z(
+        self,
+        S: float,
+        z: float,
+        cosmology: Cosmology = PLANCK2018,
+    ) -> float:
+        """
+        Return the derivative of the barrier with respect to ``z`` in the redshift-z convention.
+                
+        Parameters
+        ----------
+        S : float
+            Present-day density variance ``S = S(z=0)``
+        z : float
+            Redshift.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used to evaluate the linear growth factor.
+
+        Returns
+        -------
+        float
+            Barrier z-derivative at ``S`` and ``z``.
+        """
+        growth = cosmology.growth_factor(z)
+        growth_gradient = cosmology.growth_factor_derivative(z)
+        barrier = self.barrier(S * growth**2)
+        barrier_gradient = self.derivative(S * growth**2)
+        
+        
+        num = 2*S*growth_gradient*growth**2*barrier_gradient - barrier*growth_gradient
+        den = growth**2
+
+        return num / den
