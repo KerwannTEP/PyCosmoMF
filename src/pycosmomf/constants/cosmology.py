@@ -244,6 +244,52 @@ class Cosmology:
         """
         return self.growth_suppression(z) / self.growth_suppression(0.0)
 
+    def growth_factor_derivative(self, z):
+        """Return the redshift derivative of the normalized growth factor.
+
+        Differentiates the same Carroll, Press & Turner fitting formula used
+        by :meth:`growth_factor`, including the curvature contribution.
+
+        Parameters
+        ----------
+        z : float or array-like
+            Redshift at which to evaluate the derivative.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Derivative ``dD/dz`` at ``z``.
+        """
+        z = np.asarray(z, dtype=float)
+        one_plus_z = 1.0 + z
+        expansion_squared = self.E2(z)
+        expansion_derivative = (
+            3.0 * self.omega_m * one_plus_z**2
+            + 2.0 * self.omega_k * one_plus_z
+        )
+        matter = self.omega_m_z(z)
+        dark_energy = self.omega_de_z(z)
+        matter_derivative = matter * (
+            3.0 / one_plus_z - expansion_derivative / expansion_squared
+        )
+        dark_energy_derivative = -dark_energy * expansion_derivative / expansion_squared
+        denominator = (
+            matter ** (4.0 / 7.0)
+            - dark_energy
+            + (1.0 + matter / 2.0) * (1.0 + dark_energy / 70.0)
+        )
+        denominator_derivative = (
+            (4.0 / 7.0) * matter ** (-3.0 / 7.0) * matter_derivative
+            - dark_energy_derivative
+            + 0.5 * matter_derivative * (1.0 + dark_energy / 70.0)
+            + (1.0 + matter / 2.0) * dark_energy_derivative / 70.0
+        )
+        return self.growth_factor(z) * (
+            matter_derivative / matter
+            - 1.0 / one_plus_z
+            - denominator_derivative / denominator
+        )
+
     def __str__(self) -> str:
         """Return a concise summary of the cosmological parameters."""
         return (

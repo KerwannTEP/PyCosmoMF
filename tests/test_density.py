@@ -182,6 +182,37 @@ def test_growth_factor_matches_planck_cosmology():
 
 
 @pytest.mark.parametrize(
+    "cosmology",
+    [
+        PLANCK2018,
+        YOSHIDA2003,
+        Cosmology.from_omegas(0.3, 0.04, 0.7, n_s=0.96, sigma8=0.8, omega_k=0.1),
+    ],
+)
+def test_growth_factor_derivative_matches_finite_difference(cosmology):
+    redshifts = np.array([-0.3, 0.0, 0.5, 1.0, 5.0, 30.0])
+    step = 1e-5 * (1.0 + redshifts)
+    expected = (
+        cosmology.growth_factor(redshifts + step)
+        - cosmology.growth_factor(redshifts - step)
+    ) / (2.0 * step)
+
+    np.testing.assert_allclose(
+        cosmology.growth_factor_derivative(redshifts), expected, rtol=1e-8, atol=1e-10
+    )
+    assert cosmology.growth_factor_derivative(0.5) == pytest.approx(expected[2], rel=1e-8)
+
+
+def test_growth_factor_derivative_einstein_de_sitter():
+    cosmology = Cosmology.from_omegas(1.0, 0.04, 0.7, n_s=0.96, sigma8=0.8)
+    redshifts = np.array([0.0, 0.5, 2.0, 10.0])
+
+    np.testing.assert_allclose(
+        cosmology.growth_factor_derivative(redshifts), -1.0 / (1.0 + redshifts) ** 2
+    )
+
+
+@pytest.mark.parametrize(
     "mass_function_class",
     [
         LinearHaloMassFunction,
