@@ -10,13 +10,12 @@ from pycosmomf.halo_accretion_rate import (
 
 S2 = 1.0
 REDSHIFT = 0.0
-EPSZ = 1e-5
 NB_S = 200
 S1_OVER_S2 = np.linspace(0.02, 0.98, 50)
 
 
 def _rate_per_omega(model, S1: float) -> float:
-    return model.d2R_dz1dS1(S1, REDSHIFT, S2, EPSZ)
+    return model.d2R_dz1dS1(S1, REDSHIFT, S2)
 
 
 def main():

@@ -1,0 +1,11 @@
+*__pycache__*
+*.egg-info
+.github/workflows/tests.yml
+*.DS_Store
+.coverage
+*.png
+*.rtf
+docs/_build/
+*.svg
+.venv-arm64/
+.venv/

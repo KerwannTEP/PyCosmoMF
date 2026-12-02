@@ -5,8 +5,9 @@ from multiprocessing import Pool
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
 
-from pycosmomf.barriers import ShethTormenBarrier
+from pycosmomf.barriers import LinearBarrier
 from pycosmomf.constants import Cosmology
 from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
 from pycosmomf.halo_accretion_rate import VolterraHaloAccretionRate
@@ -18,7 +19,6 @@ OMEGA_B = 0.022 / H_REDUCED**2
 SIGMA8 = 0.93
 N_S = 0.96
 TCMB = 2.7255
-EPSZ = 1e-5
 
 
 def _make_cosmology() -> Cosmology:
@@ -40,19 +40,19 @@ def _init_worker():
     global _HAR
     cosmology = _make_cosmology()
     _HAR = VolterraHaloAccretionRate(
-        barrier=ShethTormenBarrier(),
+        barrier=LinearBarrier(),
         power=EH98PowerSpectrum(cosmology=cosmology),
     )
 
 
 def _task_d2R(args):
     M1, z1, M2 = args
-    return _HAR.d2R_dlnadlndM(M1, z1, M2, EPSZ)
+    return _HAR.d2R_dlnadlndM(M1, z1, M2)
 
 
 def _task_total(args):
     z1, M2 = args
-    return _HAR.halo_mass_accretion_rate(z1, M2, epsz=EPSZ)
+    return _HAR.halo_mass_accretion_rate(z1, M2)
 
 
 def main():
@@ -114,8 +114,15 @@ def main():
     ax4.grid(True, which="both", alpha=0.3)
     ax4.legend(fontsize=10, loc="upper right")
 
-    fig.tight_layout()
-    fig.savefig("accretion_rates_Volterra_ST.png", dpi=150)
+    fig.legend(
+        handles=[
+            Line2D([], [], color="black", linestyle="-", label="Linear (Volterra)")
+        ],
+        title="Model",
+        loc="lower center",
+    )
+    fig.tight_layout(rect=(0.0, 0.06, 1.0, 1.0))
+    fig.savefig("accretion_rates_Volterra_linear.png", dpi=150)
     plt.show()
 
 

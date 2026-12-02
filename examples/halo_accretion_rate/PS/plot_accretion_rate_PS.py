@@ -14,6 +14,7 @@ import os
 from multiprocessing import Pool
 
 import numpy as np
+from matplotlib.lines import Line2D
 import matplotlib.pyplot as plt
 
 from pycosmomf.constants import Cosmology
@@ -30,7 +31,6 @@ OMEGA_B = 0.022 / H_REDUCED**2
 SIGMA8 = 0.93
 N_S = 0.96
 TCMB = 2.7255
-EPSZ = 1e-10
 
 
 def _make_cosmology() -> Cosmology:
@@ -59,12 +59,12 @@ def _init_worker():
 
 def _task_d2R(args):
     M1, z1, M2 = args
-    return _HAR.d2R_dlnadlndM(M1, z1, M2, EPSZ)
+    return _HAR.d2R_dlnadlndM(M1, z1, M2)
 
 
 def _task_total(args):
     z1, M2 = args
-    return _HAR.halo_mass_accretion_rate(z1, M2, epsz=EPSZ)
+    return _HAR.halo_mass_accretion_rate(z1, M2)
 
 
 # ------------------------------- main -------------------------------------
@@ -135,7 +135,12 @@ def main():
     ax4.grid(True, which="both", alpha=0.3)
     ax4.legend(fontsize=10, loc="upper right")
 
-    fig.tight_layout()
+    fig.legend(
+        handles=[Line2D([], [], color="black", linestyle="-", label="PS")],
+        title="Model",
+        loc="lower center",
+    )
+    fig.tight_layout(rect=(0.0, 0.06, 1.0, 1.0))
     fig.savefig("accretion_rates_PS.png", dpi=150)
     plt.show()
 
