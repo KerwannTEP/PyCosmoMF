@@ -181,6 +181,8 @@ def solve_volterra_double_barrier(
     barrier : BarrierLike
         Callable barrier implementing ``barrier(S)`` and
         ``barrier.derivative(S)``.
+    cosmology : Cosmology, default=PLANCK2018
+        Cosmology instance used to compute the growth factor.
     nbS : int, default=100
         Number of equally spaced variance-grid points, including both endpoints.
 
@@ -288,4 +290,58 @@ def solve_volterra_0(
     return listS_0, listfS_0, listF_0
 
 
-__all__ = ["solve_volterra", "solve_volterra_double_barrier", "solve_volterra_0"]
+def solve_volterra_double_barrier_0(
+    S2: float,
+    z2: float,
+    S1: float,
+    z1: float,
+    barrier: _BarrierLike,
+    cosmology: Cosmology = PLANCK2018,
+    nbS: int = 100,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Solve the Volterra equation for the conditional first-crossing
+    distribution with a double barrier in the present-day density convention.
+
+    This function is analogous to ``solve_volterra`` but assumes all variances and overdensities are evaluated at redshift z=0.
+
+    Parameters
+    ----------
+    S2 : float
+        Final present-day variance.
+    z2 : float
+        Redshift corresponding to the final variance S2.
+    S1 : float
+        Initial present-day variance.
+    z1 : float
+        Redshift corresponding to the initial variance S1.
+    barrier : BarrierLike
+        Callable barrier implementing ``barrier(S)`` and ``barrier.derivative(S)``.
+    cosmology : Cosmology, default=PLANCK2018
+        Cosmology instance used to compute the growth factor.
+    nbS : int, default=100
+        Number of equally spaced variance-grid points, including both endpoints.
+
+    Returns
+    -------
+    listS : ndarray
+        Uniform variance grid.
+    listfS : ndarray
+        Conditional first-crossing distribution f(S2 | S1) with the double barrier in the present-day density convention.
+    listF : ndarray
+        Cumulative first-crossing distribution integrated from ``S1`` in the present-day density convention.
+    """
+    growth2 = cosmology.growth_factor(z2)
+    growth1 = cosmology.growth_factor(z1)
+    S2_z2 = S2 * growth2**2
+    S1_z1 = S1 * growth1**2
+
+    listS, listfS, listF = solve_volterra_double_barrier(S2_z2, z2, S1_z1, z1, barrier, cosmology, nbS)
+    listS_0 = listS / growth2**2
+    listfS_0 = listfS * growth2**2
+    listF_0 = listF
+
+    return listS_0, listfS_0, listF_0
+
+
+__all__ = ["solve_volterra", "solve_volterra_double_barrier", "solve_volterra_double_barrier_0", "solve_volterra_0"]
