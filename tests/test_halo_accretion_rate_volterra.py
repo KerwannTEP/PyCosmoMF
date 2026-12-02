@@ -36,7 +36,7 @@ def test_volterra_rate_matches_press_schechter_limit():
     analytic = PressSchechterHaloAccretionRate(power=volterra.power)
 
     rate_volterra = volterra.d2R_dz1dS1(0.5, 0.5, 1.0)
-    rate_analytic = analytic.d2R_dz1dS1(0.5, 0.5, 1.0, epsz=1e-6)
+    rate_analytic = analytic.d2R_dz1dS1(0.5, 0.5, 1.0)
 
     assert rate_volterra == pytest.approx(rate_analytic, rel=5e-3)
 

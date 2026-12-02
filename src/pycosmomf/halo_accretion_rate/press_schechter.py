@@ -65,7 +65,6 @@ class PressSchechterHaloAccretionRate:
         S1: float,
         z1: float,
         S2: float,
-        epsz: float = 1e-5,
     ) -> float:
         """
         Evaluate the instantaneous probability of transitioning forward in time from S2 to S1 at redshift z1, per unit redshift, in the present-day density convention.
@@ -78,8 +77,6 @@ class PressSchechterHaloAccretionRate:
             Initial redshift.
         S2 : float
             Final present-day density variance S2 = S(M2,z=0).
-        epsz : float, default=1e-5
-            Relative step for the numerical derivative.
         
         Returns
         -------
@@ -111,7 +108,6 @@ class PressSchechterHaloAccretionRate:
         M1: float,
         z1: float,
         M2: float,
-        epsz: float = 1e-5,
     ) -> float:
         """
         Evaluate the instantaneous probability of transitioning forward in time from M2 to M1 at redshift z1, per unit ln(a), in the present-day density convention.
@@ -124,8 +120,6 @@ class PressSchechterHaloAccretionRate:
             Initial redshift.
         M2 : float
             Mass of the progenitor halo at z1 in Msun.
-        epsz : float, default=1e-5
-            Relative step for the numerical derivative.
         
         Returns
         -------
@@ -147,7 +141,7 @@ class PressSchechterHaloAccretionRate:
         S1, dS1dM1 = self._variance_and_derivative(M1)
         S2, dS2dM2 = self._variance_and_derivative(M2)
         
-        d2RdzdS1 = self.d2R_dz1dS1(S1, z1, S2, epsz)
+        d2RdzdS1 = self.d2R_dz1dS1(S1, z1, S2)
         
         # d/da = dz/da d/dz = -1/a^2 d/dz
         # d/dlna = da/dlna d/da = 1/(dlna/da) d/da = a d/da
@@ -170,7 +164,6 @@ class PressSchechterHaloAccretionRate:
         M2: float,
         x_min: float = 1e-3,
         x_max: float = 1e6,
-        epsz: float = 1e-5,
         epsabs: float = 1e-5,
         epsrel: float = 1e-5,
     ) -> float:
@@ -184,8 +177,6 @@ class PressSchechterHaloAccretionRate:
             Initial redshift.
         M2 : float
             Mass of the progenitor halo in Msun.
-        epsz : float, default=1e-5
-            Relative step for the numerical derivative.
         epsabs : float, default=1e-5
             Absolute tolerance for numerical integration.
         epsrel : float, default=1e-5
@@ -212,7 +203,7 @@ class PressSchechterHaloAccretionRate:
         # = int (dlnx) dM d2R/dlnadlndM     
     
         result, _error = quad(
-                    lambda lnx: (M2*np.exp(lnx)) * self.d2R_dlnadlndM(M2 * (1 + np.exp(lnx)), z1, M2, epsz),
+                    lambda lnx: (M2*np.exp(lnx)) * self.d2R_dlnadlndM(M2 * (1 + np.exp(lnx)), z1, M2),
                     np.log(x_min),
                     np.log(x_max),
                     epsabs=epsabs,

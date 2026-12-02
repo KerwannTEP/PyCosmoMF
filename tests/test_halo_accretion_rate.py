@@ -13,7 +13,7 @@ def test_sheth_tormen_rate_reduces_to_press_schechter_for_constant_barrier():
     press_schechter = PressSchechterHaloAccretionRate(power=sheth_tormen.power)
 
     rate_st = sheth_tormen.d2R_dz1dS1(0.5, 1.0, 1.0)
-    rate_ps = press_schechter.d2R_dz1dS1(0.5, 1.0, 1.0, epsz=1e-6)
+    rate_ps = press_schechter.d2R_dz1dS1(0.5, 1.0, 1.0)
 
     assert rate_st == pytest.approx(rate_ps, rel=2e-5)
 

@@ -113,13 +113,29 @@ class SquareRootHaloAccretionRate:
             - 0.5 * (scaled_height + self.beta) ** 2
         )
 
-    def d2R_dz1dS1(
-        self, S1: float, z1: float, S2: float, epsz: float = 1e-5
+    def d2R_dz1dS1(self, 
+        S1: float,
+        z1: float,
+        S2: float,
     ) -> float:
-        """Return the analytic instantaneous rate per ``dz dS1``.
+        """
+        Evaluate the instantaneous probability of transitioning forward in time from S2 to S1 at redshift z1, per unit redshift, in the present-day density convention.
 
-        ``epsz`` is accepted for API compatibility; this analytic rate does not
-        use a finite redshift difference.
+        Parameters
+        ----------
+        S1 : float
+            Initial present-day density variance S1 = S(M1,z=0).
+        z1 : float
+            Initial redshift.
+        S2 : float
+            Final present-day density variance S2 = S(M2,z=0).
+        
+        Returns
+        -------
+        float
+            Instantaneous probability of transitioning, or zero when ``S2 <= S1``
+            or the earlier-redshift barrier is at or below the starting point.
+
         """
         if S1 <= 0.0 or S2 <= S1:
             return 0.0
@@ -135,10 +151,34 @@ class SquareRootHaloAccretionRate:
         )
         return derivative * conditional * math.exp(log_unconditional_ratio)
 
-    def d2R_dlnadlndM(
-        self, M1: float, z1: float, M2: float, epsz: float = 1e-5
+    def d2R_dlnadlndM(self,
+        M1: float,
+        z1: float,
+        M2: float,
     ) -> float:
-        """Return the rate per ``d ln(a) d ln(Delta M)``."""
+        """
+        Evaluate the instantaneous probability of transitioning forward in time from M2 to M1 at redshift z1, per unit ln(a), in the present-day density convention.
+
+        Parameters
+        ----------
+        M1 : float
+            Mass of the halo at z1 in Msun.
+        z1 : float
+            Initial redshift.
+        M2 : float
+            Mass of the progenitor halo at z1 in Msun.
+        
+        Returns
+        -------
+        float
+            Instantaneous probability of transitioning.
+            
+        Raises
+        ------
+        ValueError
+            If ``M2 > M1``.
+
+        """
         if M2 > M1:
             raise ValueError("M2 must be less than or equal to M1.")
         if M2 == M1:
@@ -150,27 +190,51 @@ class SquareRootHaloAccretionRate:
             (M1 - M2)
             * abs(dS1dM1)
             * (1.0 + z1)
-            * self.d2R_dz1dS1(S1, z1, S2, epsz)
+            * self.d2R_dz1dS1(S1, z1, S2)
         )
 
-    def halo_mass_accretion_rate(
-        self,
+    def halo_mass_accretion_rate(self,
         z1: float,
         M2: float,
         x_min: float = 1e-3,
         x_max: float = 1e6,
-        epsz: float = 1e-5,
         epsabs: float = 1e-5,
         epsrel: float = 1e-5,
         maxiter: int = 100,
     ) -> float:
-        """Integrate the accreted mass into a fractional rate per unit ``ln(a)``."""
+        """
+        Evaluate the total mass accretion rate at redshift z1, for a progenitor with mass M2, per unit halo mass.
+        Multiply by H(z) (see constants.cosmology.H_Myr(z) function) to obtain a physical rate per unit time and unit mass.
+
+        Parameters
+        ----------
+        z1 : float
+            Initial redshift.
+        M2 : float
+            Mass of the progenitor halo in Msun.
+        epsabs : float, default=1e-5
+            Absolute tolerance for numerical integration.
+        epsrel : float, default=1e-5
+            Relative tolerance for numerical integration.
+        x_min, x_max : float
+            Integration limits in x = ΔM/M2. The integrand scales as x^(1/2)
+            for x -> 0 and is exponentially suppressed for large x.
+        maxiter : int, default=100
+            Maximum number of iterations for the numerical integration.
+            
+        
+        Returns
+        -------
+        float
+            Total mass accretion rate at redshift z1, per unit halo mass.
+
+        """
         if x_min <= 0.0 or x_max <= x_min:
             raise ValueError("Integration limits must satisfy 0 < x_min < x_max.")
         result, _error = quad(
             lambda log_x: (M2 * np.exp(log_x))
             * self.d2R_dlnadlndM(
-                M2 * (1.0 + np.exp(log_x)), z1, M2, epsz
+                M2 * (1.0 + np.exp(log_x)), z1, M2
             ),
             np.log(x_min),
             np.log(x_max),
