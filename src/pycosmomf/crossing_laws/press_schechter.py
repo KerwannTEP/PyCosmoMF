@@ -1,9 +1,10 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.special import erfc
 
+from ..barriers.press_schechter import PressSchechterBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
 from ..constants.numerical import DELTA_C
 
@@ -25,6 +26,11 @@ class PressSchechterFunction:
 
     delta_c: float = DELTA_C
     cosmology: Cosmology = PLANCK2018
+
+    barrier: PressSchechterBarrier = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "barrier", PressSchechterBarrier(delta_c=self.delta_c))
 
     def __call__(self, S: float, S0: float, delta0: float) -> float:
         """

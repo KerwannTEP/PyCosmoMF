@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
+from math import factorial, fsum
 
 import numpy as np
 from scipy.special import pbdv
 
 from ..barriers.square_root import SquareRootBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
+from ..constants.numerical import DELTA_C
 
 # First 21 roots of D_lambda(-beta) = 0, for beta = 0.5.
 _LIST_LAMBDA = (
@@ -83,6 +85,7 @@ class SquareRootFunction:
     beta: float = 0.5
     nmax: int = 21
     cosmology: Cosmology = PLANCK2018
+    delta_c: float = DELTA_C
     
     barrier: SquareRootBarrier = field(init=False) 
 
@@ -110,6 +113,7 @@ class SquareRootFunction:
         barrier = SquareRootBarrier(
             q=self.q,
             beta=self.beta,
+            delta_c=self.delta_c,
         )
         object.__setattr__(self, "barrier", barrier)
 
@@ -176,6 +180,48 @@ class SquareRootFunction:
         ) * value
         
     f = __call__
+
+    def f_gap_derivative(self, S: float, S0: float) -> float:
+        """Return the conditional first-crossing density's zero-gap derivative.
+
+        Define the initial barrier gap as ``g = B(S0) - delta0``. The
+        eigenfunction argument is then ``w = -beta + g/sqrt(S0)``; at the
+        absorbing boundary ``g = 0``, ``w = -beta``. Differentiating the
+        eigenfunction series with respect to ``g`` gives
+
+        ``exp((w**2-beta**2)/4) / (2*S*sqrt(S0))``
+        ``* sum(ratio * (S0/S)**(lambda/2)``
+        ``* (D'_lambda(w) + w*D_lambda(w)/2))``, evaluated at ``w=-beta``.
+
+        The ``w*D_lambda/2`` term differentiates the exponential prefactor.
+        The tabulated eigenvalues satisfy ``D_lambda(-beta)=0``, so this term
+        vanishes at the boundary apart from tabulation roundoff. ``pbdv``
+        supplies both ``D_lambda`` and its derivative. ``S`` and ``S0`` are
+        variances in the redshift-z convention, and the result is per unit
+        redshift-z barrier-height gap.
+
+        Returns zero when ``S <= S0``. Raises ``ValueError`` when ``S0 <= 0``.
+        """
+        if S <= S0:
+            return 0.0
+        if S0 <= 0.0:
+            raise ValueError("S0 must be strictly positive.")
+
+        w = -self.barrier.beta
+        terms = []
+        for lam, ratio in zip(_LIST_LAMBDA[:self.nmax], _LIST_RATIO[:self.nmax]):
+            value, derivative = pbdv(lam, w)
+            terms.append(
+                (S0 / S) ** (lam / 2.0)
+                * ratio
+                * (derivative + 0.5 * w * value)
+            )
+
+        return float(
+            np.exp((w**2 - self.barrier.beta**2) / 4.0)
+            * fsum(terms)
+            / (2.0 * S * np.sqrt(S0))
+        )
     
     def f_double_barrier(
         self,

@@ -102,8 +102,7 @@ class LinearFunction:
         Raises
         ------
         ValueError
-            If z2 < z1, or if the target barrier is not above
-            the initial barrier over the relevant variance interval.
+            If z2 < z1.
         """
         if z2 < z1:
             raise ValueError("z2 must be greater than or equal to z1.")
@@ -118,15 +117,6 @@ class LinearFunction:
         
         delta1_z2 = self.barrier(S1) * ratio
         
-        # Check barrier ordering at S1_z2.
-        B_target = self.barrier(S1_z2)
-        B_initial = delta1_z2
-
-        if B_target <= B_initial:
-            raise ValueError(
-                "Invalid barrier ordering: the target barrier is not "
-                "above the initial barrier at S1_z2."
-            )
         
         return self.f(S2_z2, S1_z2, delta1_z2)
 
