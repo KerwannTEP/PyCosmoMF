@@ -115,10 +115,7 @@ class ShethTormenHaloAccretionRate:
         barrier = self.crossing.barrier
         barrier1 = barrier.barrier_z(S1, z1, self.cosmology)
         barrier2 = barrier.barrier_z(S2, z1, self.cosmology)
-        dbarrier_dz = (
-            barrier.barrier_z(S1, z1 + epsz, self.cosmology)
-            - barrier.barrier_z(S1, z1 - epsz, self.cosmology)
-        ) / (2.0 * epsz)
+        dbarrier_dz = barrier.derivative_z_barrier_z(S1, z1, self.cosmology)
 
         delta_s = S2 - S1
         exponent = -(

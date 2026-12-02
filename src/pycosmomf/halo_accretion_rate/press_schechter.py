@@ -88,13 +88,24 @@ class PressSchechterHaloAccretionRate:
 
         """
         
-        z2 = z1 + epsz
+        if S1 <= 0.0 or S2 <= S1:
+            return 0.0
+
+        barrier = self.crossing.barrier
+        barrier1 = barrier.barrier_z(S1, z1, self.cosmology)
+        barrier2 = barrier.barrier_z(S2, z1, self.cosmology)
+        dbarrier_dz = barrier.derivative_z_barrier_z(S1, z1, self.cosmology)
         
-        f_S2z2_S1z1 = self.crossing.f_double_barrier_0(S2, z2, S1, z1)
-        f_S1z1 = self.crossing.f_unconditional_0(S1, z1)
-        f_S2z2 = self.crossing.f_unconditional_0(S2, z2)
-        
-        return f_S1z1/f_S2z2 * f_S2z2_S1z1/epsz
+        delta_s = S2 - S1
+        exponent = -(
+            S2 * barrier1 - S1 * barrier2
+        ) ** 2 / (2.0 * S1 * S2 * delta_s)
+        return (
+            dbarrier_dz
+            / math.sqrt(2.0 * math.pi)
+            * (S2 / (S1 * delta_s)) ** 1.5
+            * math.exp(exponent)
+        ) 
     
     def d2R_dlnadlndM(self,
         M1: float,
