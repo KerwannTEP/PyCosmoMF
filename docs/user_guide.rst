@@ -3,7 +3,8 @@ User guide
 
 This guide covers the current capabilities of PyCosmoMF, including installation,
 cosmology setup, density-variance utilities, conditional and unconditional mass
-functions, and numerical barrier-crossing calculations.
+functions, halo formation times and accretion rates, and numerical
+barrier-crossing calculations.
 
 PyCosmoMF is a Python package for cosmological halo mass functions and
 excursion-set theory. It provides analytic and numerical tools for studying
@@ -415,13 +416,10 @@ Halo formation times
 --------------------
 
 The ``pycosmomf.halo_formation_times`` module calculates the probability
-distribution of halo-formation redshifts. It provides classes for computing
-the formation-time statistics under different barrier models:
+distribution of halo-formation redshifts. It currently provides:
 
-* ``LinearHaloFormationTime``
 * ``PressSchechterHaloFormationTime``
 * ``ShethTormenHaloFormationTime``
-* ``SquareRootHaloFormationTime``
 
 Each class computes the probability that a halo of mass M₁ at redshift z₁
 formed at an earlier redshift z₂. The differential probability distribution
@@ -443,6 +441,45 @@ with respect to the scale factor is also available.
    a2 = 1.0 / (1.0 + z2)  # scale factor at formation
    a1 = 1.0 / (1.0 + z1)  # scale factor at z1
    diff_prob = formation.differential_probability_formation(a2, M1, a1)
+
+Halo mass accretion rates
+-------------------------
+
+The ``pycosmomf.halo_accretion_rate`` module provides analytic accretion-rate
+models for Press–Schechter, linear, Sheth–Tormen, and square-root barriers, as
+well as ``VolterraHaloAccretionRate`` for rates derived from numerical
+first-crossing solutions. The analytic models use the default Planck 2018
+Eisenstein–Hu power spectrum unless another provider is passed as ``power``.
+
+``halo_mass_accretion_rate(z1, M2)`` returns a fractional mass accretion rate
+per unit :math:`\ln(a)`. Multiply by the cosmology's Hubble parameter in
+``Myr^-1`` to express the rate per Myr:
+
+.. code-block:: python
+
+   from pycosmomf.barriers import ShethTormenBarrier
+   from pycosmomf.halo_accretion_rate import (
+       ShethTormenHaloAccretionRate,
+       VolterraHaloAccretionRate,
+   )
+
+   z = 1.0
+   mass = 1.0e12  # Msun
+
+   analytic = ShethTormenHaloAccretionRate()
+   rate_per_lna = analytic.halo_mass_accretion_rate(z, mass)
+   rate_per_myr = rate_per_lna * analytic.cosmology.H_Myr(z)
+
+   numerical = VolterraHaloAccretionRate(
+       barrier=ShethTormenBarrier(),
+       nbS=200,
+   )
+   numerical_rate_per_lna = numerical.halo_mass_accretion_rate(z, mass)
+
+The Volterra calculation is numerical; check convergence by increasing
+``nbS`` and varying ``gap_factors``. The
+``examples/halo_accretion_rate/plot_accretion_rates.py`` script compares
+analytic models with a Volterra calculation.
 
 Comparison with the ``hmf`` package
 -----------------------------------
@@ -505,11 +542,12 @@ Examples and API reference
 --------------------------
 
 Runnable scripts illustrating collapsed fractions, halo mass functions,
-halo formation times, density variance, and Volterra solutions are stored
-in the repository's ``examples/`` directory:
+halo formation times, halo accretion rates, density variance, and Volterra
+solutions are stored in the repository's ``examples/`` directory:
 
 * ``examples/fcoll/``
 * ``examples/halo_formation_times/``
+* ``examples/halo_accretion_rate/``
 * ``examples/halo_mass_functions/``
 * ``examples/sigma/``
 * ``examples/volterra/``

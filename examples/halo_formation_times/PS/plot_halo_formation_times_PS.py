@@ -17,8 +17,8 @@ import numpy as np
 
 from pycosmomf.constants import Cosmology
 from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectrum
-from pycosmomf.crossing_laws.sheth_tormen import ShethTormenFunction
-from pycosmomf.halo_formation_times import ShethTormenHaloFormationTime
+from pycosmomf.crossing_laws.press_schechter import PressSchechterFunction
+from pycosmomf.halo_formation_times import PressSchechterHaloFormationTime
 
 # Cosmology from the paper: Omega_m=0.3, h=0.7, sigma_8=0.93, Omega_b*h^2=0.022
 H0 = 70.0  # h=0.7 => H0 = 70 km/s/Mpc
@@ -72,11 +72,10 @@ def _make_cosmology() -> Cosmology:
     )
 
 
-def _build_formation(cosmology: Cosmology) -> ShethTormenHaloFormationTime:
+def _build_formation(cosmology: Cosmology) -> PressSchechterHaloFormationTime:
     """Build the formation-time object for a given cosmology."""
-    crossing = ShethTormenFunction(cosmology=cosmology)
     power = EH98PowerSpectrum(cosmology=cosmology)
-    return ShethTormenHaloFormationTime(power=power)
+    return PressSchechterHaloFormationTime(power=power)
 
 
 def _init_worker() -> None:
@@ -177,13 +176,13 @@ def main() -> None:
     ax.legend(fontsize=10, loc="upper right")
 
     fig.suptitle(
-        "Differential Probability of Halo Formation: Sheth-Tormen Theory",
+        "Differential Probability of Halo Formation: Press-Schechter Theory",
         fontsize=13,
         fontweight="bold",
     )
     fig.tight_layout()
 
-    output = Path(__file__).with_name("plot_halo_formation_times_ST.png")
+    output = Path(__file__).with_name("plot_halo_formation_times_PS.png")
     fig.savefig(output, dpi=300, bbox_inches="tight")
     print(f"\nSaved plot to {output}")
     

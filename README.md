@@ -22,8 +22,10 @@ documentation, build it locally using the instructions below.
 - **Collapsed mass fractions:** analytic/model-based calculations and a
   numerical Volterra integral-equation solver.
 - **Halo formation times:** probability distributions of halo-formation
-  redshifts and scale factors under Press–Schechter, linear,
-  Sheth–Tormen, and square-root models.
+  redshifts and scale factors under Press–Schechter and Sheth–Tormen models.
+- **Halo accretion rates:** analytic Press–Schechter, linear, Sheth–Tormen,
+  and square-root models, plus rates computed from numerical Volterra
+  first-crossing solutions.
 - **Cosmology and density fluctuations:** Planck 2018-normalized
   Eisenstein–Hu (1998) no-wiggle power spectrum with redshift-dependent
   variance ``sigma(R, z)``, growth factors, and Planck 2018 and Yoshida 
@@ -217,8 +219,8 @@ fcoll_z = func.fcoll(S_z, S0_z, delta0_z)
 ```
 
 For progenitor and halo-partitioning calculations, several mass-function classes
-support a two-barrier function that computes the number of halos of mass M₂ at 
-redshift z₂ that partition a halo of mass M₁ at an redshift z₁:
+support a two-barrier function that computes the number of halos of mass M₂ at
+redshift z₂ that partition a halo of mass M₁ at redshift z₁:
 
 ```python
 # Progenitor mass function for M1 at z1 partitioned by M2 at z2
@@ -254,6 +256,7 @@ The library is organized around the following core modules:
 
 - `pycosmomf.barriers` — excursion-set barriers and derivatives.
 - `pycosmomf.crossing_laws` — first-crossing distributions and collapsed fractions.
+- `pycosmomf.halo_accretion_rate` — analytic and Volterra halo accretion rates.
 - `pycosmomf.halo_formation_times` — halo-formation time distributions.
 - `pycosmomf.halo_mass_functions` — unconditional and conditional halo mass functions.
 - `pycosmomf.density` — variance and growth-factor utilities.
@@ -266,6 +269,7 @@ Runnable scripts are organized by topic in [examples/](examples/):
 
 - [Collapsed fractions](examples/fcoll/)
 - [Halo formation times](examples/halo_formation_times/)
+- [Halo accretion rates](examples/halo_accretion_rate/)
 - [Halo mass functions](examples/halo_mass_functions/)
 - [Density variance](examples/sigma/)
 - [Volterra solver](examples/volterra/)
