@@ -11,8 +11,9 @@ These tutorials teach you the package API:
 3. [Conditional Mass Functions](03_conditional_cmf.ipynb) - Using `dndM_conditional()`
 4. [Progenitor Functions](04_progenitor_hmf.ipynb) - Using `dNdM_progenitors()`
 5. [Formation Times](05_halo_formation_times.ipynb) - Using formation time functions
-6. [Collapsed Mass Fractions](06_collapsed_mass_fraction.ipynb) - Conditional and unconditional Press-Schechter and Sheth-Tormen calculations
-7. [Complete Workflow](07_complete_example.ipynb) - Combining multiple functions
+6. [Halo Accretion Rates](06_halo_accretion_rates.ipynb) - Comparing Press-Schechter and Sheth-Tormen rates
+7. [Collapsed Mass Fractions](07_collapsed_mass_fraction.ipynb) - Conditional and unconditional Press-Schechter and Sheth-Tormen calculations
+8. [Complete Workflow](08_complete_example.ipynb) - Combining multiple functions
 
 ## Running the Tutorials
 
@@ -128,18 +129,26 @@ Learn to use halo formation time functions:
 - How to compute formation probabilities
 - How to access differential distributions
 
-### Tutorial 6: Collapsed Mass Fractions
+### Tutorial 6: Halo Accretion Rates
 
-**File:** `06_collapsed_mass_fraction.ipynb`
+**File:** `06_halo_accretion_rates.ipynb`
+
+Compare Press-Schechter and Sheth-Tormen rates across small mass and redshift
+grids, including differential transitions, the per-time unit conversion, and
+the present-day density convention.
+
+### Tutorial 7: Collapsed Mass Fractions
+
+**File:** `07_collapsed_mass_fraction.ipynb`
 
 Use `fcoll_unconditional(S)` and `fcoll(S, S0, delta0)` to compare
 Press-Schechter and Sheth-Tormen collapsed fractions, including a mass
 threshold example, conversion from nonlinear to linear overdensity, and a plot
 (requires Matplotlib).
 
-### Tutorial 7: Complete Workflow
+### Tutorial 8: Complete Workflow
 
-**File:** `07_complete_example.ipynb`
+**File:** `08_complete_example.ipynb`
 
 A realistic workflow combining all package functions:
 - Computing density variance
@@ -169,6 +178,7 @@ The main modules you'll use:
 
 - `pycosmomf.density` - Density variance functions
 - `pycosmomf.halo_mass_functions` - Mass function models
+- `pycosmomf.halo_accretion_rate` - Halo accretion-rate models
 - `pycosmomf.halo_formation_times` - Formation time functions
 - `pycosmomf.crossing_laws` - Mass function including first-crossing distributions and collapsed mass fractions.
 
