@@ -3,6 +3,7 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.integrate import quad
 
 from pycosmomf.barriers import ShethTormenBarrier
 from pycosmomf.crossing_laws import ShethTormenFunction
@@ -40,9 +41,32 @@ listS, listfS, listF = solve_volterra(
 # ST approximation
 # ------------------------------------------------------------
 
+def fcoll_ST_integrate(
+    S: float,
+    S0: float,
+    delta0: float,
+    epsabs: float = 1e-5,
+    epsrel: float = 1e-5,
+) -> float:
+
+    if S <= S0:
+        return 0.0
+
+    result, _error = quad(
+        lambda Sp: crossing.f(Sp, S0, delta0),
+        S0,
+        S,
+        epsabs=epsabs,
+        epsrel=epsrel,
+    )
+
+    return result
+
+
 listfS_approx = [crossing.f(s, S0, delta0) for s in listS]
 listF_approx = [crossing.fcoll(s, S0, delta0) for s in listS]
-
+listF_approx = [crossing.fcoll(s, S0, delta0) for s in listS]
+listF_approx_integrate = [fcoll_ST_integrate(s, S0, delta0) for s in listS]
 # ------------------------------------------------------------
 # First-crossing distribution
 # ------------------------------------------------------------
@@ -88,6 +112,9 @@ ax.plot(listS, listF, color="black", linestyle="-", label="Volterra")
 
 ax.plot(listS, listF_approx, color="red", linestyle="--",
         label="ST approximation")
+
+ax.plot(listS, listF_approx_integrate, color="blue", linestyle=":",
+        label="ST integrate")
 
 ax.set(
     xlabel=r"$S$",

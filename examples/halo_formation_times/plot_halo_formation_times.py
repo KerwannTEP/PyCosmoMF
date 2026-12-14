@@ -13,7 +13,6 @@ from pycosmomf.density.density_fluctuations_eisentein1998 import EH98PowerSpectr
 from pycosmomf.halo_formation_times import (
     PressSchechterHaloFormationTime,
     ShethTormenHaloFormationTime,
-    SquareRootHaloFormationTime,
 )
 
 H0 = 70.0
@@ -34,8 +33,8 @@ MAXITER = 100
 EPSABS = 1e-3
 EPSREL = 1e-3
 EPSA = 1e-2
-MODEL_NAMES = ("PS", "ST", "Square root")
-MODEL_LINE_STYLES = ("-", "--", "-.")
+MODEL_NAMES = ("PS", "ST")
+MODEL_LINE_STYLES = ("-", "--")
 _FORMATION_MODELS = None
 
 
@@ -58,8 +57,7 @@ def _init_worker() -> None:
     power = EH98PowerSpectrum(cosmology=_make_cosmology())
     _FORMATION_MODELS = (
         PressSchechterHaloFormationTime(power=power),
-        ShethTormenHaloFormationTime(power=power),
-        SquareRootHaloFormationTime(power=power),
+        ShethTormenHaloFormationTime(power=power)
     )
 
 

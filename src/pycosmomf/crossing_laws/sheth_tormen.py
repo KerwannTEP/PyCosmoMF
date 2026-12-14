@@ -9,6 +9,15 @@ from ..barriers.sheth_tormen import ShethTormenBarrier
 from ..constants.cosmology import PLANCK2018, Cosmology
 from ..constants.numerical import DELTA_C
 
+# Fitted nodes for the ST02 collapsed fraction approximation
+_ST_FCOLL_Z = np.array([
+    0.01328, 0.05546, 0.18929, 0.58636, 1.57296
+])
+
+# Fitted weights for the ST02 collapsed fraction approximation
+_ST_FCOLL_W = np.array([
+    0.01811, 0.05694, 0.17467, 0.42482, 0.32243
+])
 
 @dataclass(frozen=True)
 class ShethTormenFunction:
@@ -49,12 +58,13 @@ class ShethTormenFunction:
 
     def __post_init__(self):
         """
-        Validate the Taylor order and exponent parameter.
+        Validate parameters and initialize the Sheth-Tormen barrier.
 
         Raises
         ------
         ValueError
-            If ``nmax < 0`` or ``p`` is outside ``[0, 0.5)``.
+            If ``nmax < 0`` or ``p`` is outside ``[0, 0.5)``, or the
+            parameters are incompatible with the fitted fcoll approximation.
         """
         if self.nmax < 0:
             raise ValueError("nmax must be non-negative.")
@@ -62,6 +72,21 @@ class ShethTormenFunction:
         if not 0.0 <= self.p < 0.5:
             raise ValueError("p must satisfy 0 <= p < 1/2.")
         
+        if not np.isclose(self.beta, 0.485):
+            raise ValueError(
+                "The fitted fcoll approximation requires beta=0.485."
+            )
+
+        if not np.isclose(self.gamma, 0.615):
+            raise ValueError(
+                "The fitted fcoll approximation requires gamma=0.615."
+            )
+
+        if self.nmax != 5:
+            raise ValueError(
+                "The fitted fcoll approximation requires nmax=5."
+            )
+
         barrier = ShethTormenBarrier(
             a=self.a,
             beta=self.beta,
@@ -102,14 +127,7 @@ class ShethTormenFunction:
         B = self.barrier(S)
 
         # Taylor expansion of the barrier around S
-        T = B - delta0
-
-        for n in range(1, self.nmax + 1):
-            T += (
-                (S0 - S)**n
-                / factorial(n)
-                * self.barrier.derivative_n(n, S)
-            )
+        T = self.barrier.T(S, S0, delta0, nmax=self.nmax)
 
         return (
             abs(T)
@@ -211,99 +229,6 @@ class ShethTormenFunction:
                 * delta_c / S**1.5
                 * np.exp(-a * delta_c**2 / (2.0 * S)))
             
-    def _fcoll_secant(
-        self,
-        S: float,
-        S0: float,
-        delta0: float,
-    ) -> float:
-        """Conditional collapsed fraction using a secant barrier in the redshift-z convention."""
-
-        dS = S - S0
-
-        if dS <= 0.0:
-            return 0.0
-
-        A = self.barrier(S0) - delta0
-
-        if A <= 0.0:
-            return 1.0
-
-        b = (self.barrier(S) - self.barrier(S0)) / dS
-
-        term1 = np.exp(-2.0 * A * b) * erfc(
-            (A - b * dS) / np.sqrt(2.0 * dS)
-        )
-
-        term2 = erfc(
-            (A + b * dS) / np.sqrt(2.0 * dS)
-        )
-
-        return 0.5 * (term1 + term2)
-
-    def _delta_fcoll_curvature(
-        self,
-        S: float,
-        S0: float,
-        delta0: float,
-    ) -> float:
-        """First-order correction due to barrier curvature in the redshift-z convention."""
-
-        L = S - S0
-
-        if L <= 0.0:
-            return 0.0
-
-        # Initial distance to the barrier and secant slope
-        A = self.barrier(S0) - delta0
-        b = (self.barrier(S) - self.barrier(S0)) / L
-
-        if A <= 0.0:
-            return 0.0
-
-        # Midpoint-matched quadratic curvature
-        Bmid = self.barrier(S0 + L / 2.0)
-
-        q = 4.0 / L**2 * (
-            Bmid
-            - 0.5 * (self.barrier(S0) + self.barrier(S))
-        )
-
-        # Parameters of the analytical integrals
-        u = A / np.sqrt(2.0 * L)
-        v = b * np.sqrt(L / 2.0)
-        k = A * b
-
-        # Exponential factors
-        term1 = np.exp(-2.0 * k) * erfc(u - v)
-        term2 = erfc(u + v)
-
-        # Scaled integrals
-        Jm_scaled = (
-            np.sqrt(np.pi) / (np.sqrt(2.0) * A)
-            * (term1 + term2)
-        )
-
-        Jp_scaled = (
-            np.sqrt(np.pi) / (np.sqrt(2.0) * b)
-            * (term1 - term2)
-        )
-
-        J3_scaled = (
-            Jp_scaled
-            + A**2 * Jm_scaled
-            - 2.0 * np.sqrt(L)
-            * np.exp(-k - u**2 - v**2)
-        ) / b**2
-
-        # First-order curvature correction
-        deltaF = -A * q / np.sqrt(2.0 * np.pi) * (
-            A * L * Jm_scaled
-            + (b * L - A) * Jp_scaled
-            - b * J3_scaled
-        )
-
-        return deltaF
 
     def fcoll(
         self,
@@ -312,10 +237,8 @@ class ShethTormenFunction:
         delta0: float,
     ) -> float:
         """
-        Evaluate the conditional collapsed fraction in the redshift-z convention.
-
-        Combines the secant-barrier approximation with a first-order
-        curvature correction.
+        Evaluate the conditional collapsed fraction in the redshift-z convention,
+        using a closed-form quadrature approximation.
 
         Parameters
         ----------
@@ -332,23 +255,48 @@ class ShethTormenFunction:
             Conditional collapsed fraction, clipped to the interval [0, 1].
         """
 
-        L = S - S0
+        tau = S - S0
 
-        if L <= 0.0:
+        if tau <= 0.0:
             return 0.0
 
-        A = self.barrier(S0) - delta0
+        T0 = self.barrier(S0) - delta0
 
-        if A <= 0.0:
+        if T0 <= 0.0:
             return 1.0
 
-        Fsec = self._fcoll_secant(S, S0, delta0)
+        Z = _ST_FCOLL_Z
+        W = _ST_FCOLL_W
 
-        deltaF = self._delta_fcoll_curvature(
-            S, S0, delta0
+        x = tau * T0**2 / (T0**2 + Z**2 * tau)
+        Sp = S0 + x
+
+        # Taylor approximation of the barrier
+        T = np.array([
+            self.barrier.T(Sp_i, S0, delta0, nmax=self.nmax)
+            for Sp_i in Sp
+        ])
+
+        # Integrand correction
+        h = (
+            np.abs(T) / T0
+            * np.exp(
+                -(
+                    (self.barrier(Sp) - delta0)**2 - T0**2
+                ) / (2.0 * x)
+            )
         )
 
-        return float(np.clip(Fsec + deltaF, 0.0, 1.0))
+        corr = np.sum(
+            W * Z * np.sqrt(x) / T0 * (h - 1.0)
+        )
+
+        F = (
+            erfc(T0 / np.sqrt(2.0 * tau))
+            + np.exp(-T0**2 / (2.0 * tau)) * corr
+        )
+
+        return float(np.clip(F, 0.0, 1.0))
 
     def fcoll_double_barrier(
         self,
