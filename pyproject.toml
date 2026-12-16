@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 
@@ -9,6 +9,12 @@ version = "0.1.0"
 description = "Cosmological mass functions and excursion-set theory"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Kerwann Tep" },
+]
+keywords = ["cosmology", "halo mass function", "excursion set", "structure formation"]
 
 dependencies = [
     "numpy>=1.24",
@@ -40,7 +46,11 @@ camb = [
 ]
 
 
-
+[project.urls]
+Homepage = "https://github.com/KerwannTEP/PyCosmoMF"
+Documentation = "https://kerwanntep.github.io/PyCosmoMF/"
+Source = "https://github.com/KerwannTEP/PyCosmoMF"
+Issues = "https://github.com/KerwannTEP/PyCosmoMF/issues"
 
 
 [tool.setuptools.packages.find]

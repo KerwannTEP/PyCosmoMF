@@ -1,14 +1,16 @@
 # PyCosmoMF
 
 [![Tests](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml/badge.svg)](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/tests.yml)
+[![Documentation](https://github.com/KerwannTEP/PyCosmoMF/actions/workflows/docs.yml/badge.svg)](https://kerwanntep.github.io/PyCosmoMF/)
+[![PyPI](https://img.shields.io/pypi/v/PyCosmoMF.svg)](https://pypi.org/project/PyCosmoMF/)
 
 PyCosmoMF is a Python package for cosmological halo mass functions and excursion-set theory. It brings together analytic barrier models, first-crossing distributions, collapsed-fraction calculations, and density-fluctuation utilities for studying structure formation in CDM-like cosmologies.
 
-For installation and a guided introduction, see the [user guide](docs/user_guide.rst).
-For practical tutorials, see the [tutorials folder](tutorials/) with 8 comprehensive Jupyter notebooks.
-The API reference is generated from the package documentation; its Sphinx
-source index is [modules.rst](docs/api/modules.rst). To view the rendered
-documentation, build it locally using the instructions below.
+📖 **Documentation:** https://kerwanntep.github.io/PyCosmoMF/
+
+- **[User guide](https://kerwanntep.github.io/PyCosmoMF/user_guide.html)** — installation and a guided introduction.
+- **[API reference](https://kerwanntep.github.io/PyCosmoMF/api/modules.html)** — generated from the package docstrings.
+- **[Tutorials](https://github.com/KerwannTEP/PyCosmoMF/tree/main/tutorials/)** — 8 comprehensive Jupyter notebooks.
 
 ## Features
 
@@ -51,7 +53,7 @@ python -m pip install PyCosmoMF
 ```
 
 To install from a source checkout in editable mode, see
-[Development](#development).
+[Development and testing](#development-and-testing).
 
 To compute a power spectrum directly with CAMB, install the optional extra:
 
@@ -250,9 +252,13 @@ power = EH98PowerSpectrum(YOSHIDA2003)
 mass_function = PressSchechterHaloMassFunction(power=power)
 ```
 
+For more worked examples, see the
+[user guide](https://kerwanntep.github.io/PyCosmoMF/user_guide.html).
+
 ## Included modeling capabilities
 
-The library is organized around the following core modules:
+The library is organized around the following core modules (full details in the
+[API reference](https://kerwanntep.github.io/PyCosmoMF/api/modules.html)):
 
 - `pycosmomf.barriers` — excursion-set barriers and derivatives.
 - `pycosmomf.crossing_laws` — first-crossing distributions and collapsed fractions.
@@ -265,19 +271,19 @@ The library is organized around the following core modules:
 
 ## Examples
 
-Runnable scripts are organized by topic in [examples/](examples/):
+Runnable scripts are organized by topic in [examples/](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/):
 
-- [Collapsed fractions](examples/fcoll/)
-- [Halo formation times](examples/halo_formation_times/)
-- [Halo accretion rates](examples/halo_accretion_rate/)
-- [Halo mass functions](examples/halo_mass_functions/)
-- [Density variance](examples/sigma/)
-- [Volterra solver](examples/volterra/)
+- [Collapsed fractions](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/fcoll/)
+- [Halo formation times](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/halo_formation_times/)
+- [Halo accretion rates](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/halo_accretion_rate/)
+- [Halo mass functions](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/halo_mass_functions/)
+- [Density variance](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/sigma/)
+- [Volterra solver](https://github.com/KerwannTEP/PyCosmoMF/tree/main/examples/volterra/)
 
 ### Barkana & Loeb Figure 4
 
 The
-[barkana_loeb_fig_4.py](examples/halo_mass_functions/barkana_loeb_fig_4.py)
+[barkana_loeb_fig_4.py](https://github.com/KerwannTEP/PyCosmoMF/blob/main/examples/halo_mass_functions/barkana_loeb_fig_4.py)
 example plots the Lambda-CDM and RSI halo-count predictions together for a
 1 Mpc simulation box. It includes the cosmic-mean Sheth–Tormen, extended
 Press–Schechter, Barkana–Loeb hybrid, extended Sheth–Tormen, and numerical
@@ -293,7 +299,7 @@ approximation to the paper's original transfer-function calculation.
 ### Comparing unconditional mass functions
 
 The script
-[compare_unconditional_mass_functions.py](examples/halo_mass_functions/compare_unconditional_mass_functions.py)
+[compare_unconditional_mass_functions.py](https://github.com/KerwannTEP/PyCosmoMF/blob/main/examples/halo_mass_functions/compare_unconditional_mass_functions.py)
 compares PyCosmoMF's Press–Schechter and Sheth–Tormen mass functions with
 the corresponding `PS` and `SMT` fits in the separate
 [`hmf`](https://github.com/halomod/hmf) package. It generates figures at
@@ -333,15 +339,18 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-Build the documentation locally with Sphinx:
+The documentation is built and deployed to
+[GitHub Pages](https://kerwanntep.github.io/PyCosmoMF/) automatically on every
+push to `main`. To build it locally with Sphinx:
 
 ```bash
 python -m pip install sphinx sphinx-rtd-theme
 sphinx-build -W -b html docs docs/_build/html
 ```
 
-The generated HTML is written to `docs/_build/html/`, and can be opened in a browser with `docs/_build/html/index.html`. The project documentation is also published via [GitHub Pages](https://kerwanntep.github.io/PyCosmoMF/).
+The generated HTML is written to `docs/_build/html/` and can be opened in a
+browser with `docs/_build/html/index.html`.
 
 ## License
 
-PyCosmoMF is distributed under the terms specified in [LICENSE](LICENSE).
+PyCosmoMF is distributed under the terms specified in [LICENSE](https://github.com/KerwannTEP/PyCosmoMF/blob/main/LICENSE).
