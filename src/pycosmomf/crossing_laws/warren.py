@@ -15,27 +15,26 @@ class WarrenFunction:
     collapsed-fraction fit.
 
     The collapsed fraction is not normalized and diverges logarithmically as
-    ``S`` tends to infinity when ``E`` is nonzero.
+    ``S`` tends to infinity.
+    
+    The default parameters for the fit are taken from Warren et al. (2006).
 
     Parameters
     ----------
-    A : float, default=0.193
+    A : float, default=0.184
         Overall amplitude.
-    B : float, default=2.184
+    B : float, default=2.325 
         Amplitude of the power-law term.
-    C : float, default=1.550
+    C : float, default=1.625
         Power-law exponent.
-    D : float, default=1.186
+    D : float, default=1.198
         Exponential cutoff parameter.
-    E : float, default=1.0
-        Constant term in the multiplicity fit.
     """
 
-    A: float = 0.193
-    B: float = 2.184
-    C: float = 1.550
-    D: float = 1.186
-    E: float = 1.0
+    A: float = 0.184
+    B: float = 2.325 
+    C: float = 1.625
+    D: float = 1.198
 
     def __post_init__(self) -> None:
         """
@@ -44,13 +43,11 @@ class WarrenFunction:
         Raises
         ------
         ValueError
-            If ``A`` or ``E`` is negative, or if ``B``, ``C``, or ``D`` is
+            If ``A`` is negative, or if ``B``, ``C``, or ``D`` is
             non-positive.
         """
         if self.A < 0.0 or self.B <= 0.0 or self.C <= 0.0 or self.D <= 0.0:
             raise ValueError("A must be non-negative; B, C, and D must be positive.")
-        if self.E < 0.0:
-            raise ValueError("E must be non-negative.")
 
     def f_unconditional(self, S: float) -> float:
         """
@@ -73,7 +70,7 @@ class WarrenFunction:
         return float(
             self.A
             / (2.0 * S)
-            * ((self.B / sigma) ** self.C + self.E)
+            * ((self.B / sigma) ** self.C + 1.0)
             * np.exp(-self.D / S)
         )
 
@@ -101,7 +98,7 @@ class WarrenFunction:
             * gamma(self.C / 2.0)
             * gammaincc(self.C / 2.0, x)
         )
-        constant_term = self.E * exp1(x)
+        constant_term = exp1(x)
         return float(self.A / 2.0 * (power_term + constant_term))
 
     def f_unconditional_0(
@@ -142,7 +139,7 @@ class WarrenFunction:
         cosmology: Cosmology = PLANCK2018,
     ) -> float:
         """
-        Evaluate the unconditional collapsed mass fraction by integration in the present-day density convention.
+        Evaluate the unconditional collapsed mass fraction in the present-day density convention.
 
         Parameters
         ----------
