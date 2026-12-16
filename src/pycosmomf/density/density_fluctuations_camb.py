@@ -204,18 +204,70 @@ class CAMBPowerSpectrum:
         return float(result) if values.ndim == 0 else result
 
     def sigma(self, R: float, z: float = 0.0) -> float:
-        """Evaluate the RMS density fluctuation ``sigma(R, z)`` for ``R`` in Mpc."""
+        """
+        Evaluate the CAMB RMS density fluctuation ``sigma(R, z)``.
+    
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated fluctuation.
+    
+        Returns
+        -------
+        float
+            RMS density fluctuation at ``R`` and ``z``.
+    
+        Raises
+        ------
+        ValueError
+            If ``R`` is not strictly positive.
+        """
         if not np.isfinite(R) or R <= 0.0:
             raise ValueError("R must be finite and positive.")
         return float(np.sqrt(self._sigma2(R))) * self.growth_factor(z)
 
     def dsigma_dR(self, R: float, z: float = 0.0) -> float:
-        """Evaluate ``d sigma(R, z) / dR`` in inverse Mpc."""
+        """
+        Evaluate ``d sigma(R, z) / dR`` for the CAMB spectrum.
+    
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated derivative.
+    
+        Returns
+        -------
+        float
+            Derivative ``d sigma / dR`` in inverse Mpc.
+    
+        Raises
+        ------
+        ValueError
+            If ``R`` is not strictly positive.
+        """
         if not np.isfinite(R) or R <= 0.0:
             raise ValueError("R must be finite and positive.")
         sigma = self.sigma(R)
         return self._dsigma2_dR(R) / (2.0 * sigma) * self.growth_factor(z)
 
     def growth_factor(self, z):
-        """Evaluate the linear growth factor normalized to ``D(0) = 1``."""
+        """
+        Evaluate the linear growth factor normalized to ``D(0) = 1``.
+    
+        Parameters
+        ----------
+        z : float or array-like
+            Redshift at which to evaluate the growth factor.
+        cosmology : Cosmology, default=PLANCK2018
+            Cosmology used in the growth calculation.
+    
+        Returns
+        -------
+        float or numpy.ndarray
+            Linear growth factor at ``z``.
+        """
         return self.cosmology.growth_factor(z)

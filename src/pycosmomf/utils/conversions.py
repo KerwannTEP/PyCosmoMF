@@ -62,7 +62,7 @@ def M_to_R(M: float, cosmology: Cosmology = PLANCK2018) -> float:
 def deltaNL_to_deltaL(delta_nl: float) -> float:
     """
     Convert nonlinear overdensity into linearly extrapolated overdensity
-    using a spherical-collapse fitting formula.
+    using a spherical-collapse fitting formula (Mo & White 1996).
 
     Parameters
     ----------

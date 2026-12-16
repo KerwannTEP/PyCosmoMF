@@ -12,7 +12,7 @@ from pycosmomf.barriers import ShethTormenBarrier
 from pycosmomf.crossing_laws import (
     ShethTormenFunction,
 )
-from pycosmomf.utils import deltaNL_to_deltaL, solve_volterra
+from pycosmomf.utils import deltaNL_to_deltaL
 
 # Grid boundaries (inclusive)
 SIGMA_MIN, SIGMA_MAX, NB_S = 0.01, 15.0, 50  # sigma, with S = sigma**2

@@ -13,12 +13,50 @@ DEFAULT_POWER_SPECTRUM = EH98PowerSpectrum(PLANCK2018)
 
 
 def sigma_density(R: float, z: float = 0.0) -> float:
-    """Evaluate the default Planck 2018 Eisenstein-Hu ``sigma(R, z)``."""
+    """
+    Evaluate the default Planck 2018 Eisenstein-Hu RMS density fluctuation ``sigma(R, z)``.
+
+    Parameters
+    ----------
+    R : float
+        Comoving smoothing radius in Mpc. Must be strictly positive.
+    z : float, default=0.0
+        Redshift at which to evaluate the linearly extrapolated fluctuation.
+
+    Returns
+    -------
+    float
+        RMS density fluctuation at ``R`` and ``z``.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is not strictly positive.
+    """
     return DEFAULT_POWER_SPECTRUM.sigma(R, z)
 
 
 def dsigma_density_dR(R: float, z: float = 0.0) -> float:
-    """Evaluate ``d sigma(R, z) / dR`` for the default Planck 2018 spectrum."""
+    """
+    Evaluate ``d sigma(R, z) / dR`` for the default Planck 2018 spectrum.
+
+    Parameters
+    ----------
+    R : float
+        Comoving smoothing radius in Mpc. Must be strictly positive.
+    z : float, default=0.0
+        Redshift at which to evaluate the linearly extrapolated derivative.
+
+    Returns
+    -------
+    float
+        Derivative ``d sigma / dR`` in inverse Mpc.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is not strictly positive.
+    """
     return DEFAULT_POWER_SPECTRUM.dsigma_dR(R, z)
 
 

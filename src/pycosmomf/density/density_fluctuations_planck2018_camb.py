@@ -65,11 +65,49 @@ class Planck2018CAMBSigmaFit:
         return sigma, dsigma_dR
 
     def sigma(self, R: float, z: float = 0.0) -> float:
-        """Evaluate ``sigma(R, z)`` for a comoving radius ``R`` in Mpc."""
+        """
+        Evaluate the RMS density fluctuation ``sigma(R, z)`` fitted for Planck2018 TT,TE,EE+lowE+lensing.
+    
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated fluctuation.
+    
+        Returns
+        -------
+        float
+            RMS density fluctuation at ``R`` and ``z``.
+    
+        Raises
+        ------
+        ValueError
+            If ``R`` is not in the valid range of precomputed radii.
+        """
         return self._evaluate(R)[0] * self.cosmology.growth_factor(z)
 
     def dsigma_dR(self, R: float, z: float = 0.0) -> float:
-        """Evaluate ``d sigma(R, z) / dR`` in inverse Mpc."""
+        """
+        Evaluate ``d sigma(R, z) / dR`` fitted for Planck2018 TT,TE,EE+lowE+lensing.
+    
+        Parameters
+        ----------
+        R : float
+            Comoving smoothing radius in Mpc. Must be strictly positive.
+        z : float, default=0.0
+            Redshift at which to evaluate the linearly extrapolated derivative.
+    
+        Returns
+        -------
+        float
+            Derivative ``d sigma / dR`` in inverse Mpc.
+    
+        Raises
+        ------
+        ValueError
+            If ``R`` is not strictly positive.
+        """
         return self._evaluate(R)[1] * self.cosmology.growth_factor(z)
 
 
