@@ -6,16 +6,21 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
+import sys
+from pathlib import Path
+from importlib.metadata import version as _pkg_version, PackageNotFoundError
+
 project = 'PyCosmoMF'
 copyright = '2026, Kerwann TEP'
 author = 'Kerwann TEP'
-release = '1.0'
+try:
+    release = _pkg_version("PyCosmoMF")
+except PackageNotFoundError:
+    release = "unknown"
+version = release
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
-
-import sys
-from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -30,3 +35,11 @@ autodoc_default_options = {
     "ignore-module-all": True,
 }
 html_theme = "sphinx_rtd_theme"
+
+html_context = {
+    "display_github": True,
+    "github_user": "KerwannTEP",
+    "github_repo": "PyCosmoMF",
+    "github_version": "main",
+    "conf_py_path": "/docs/",
+}

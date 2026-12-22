@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use PyCosmoMF in your research, please cite the paper below."
+title: "PyCosmoMF"
+type: software
+authors:
+  - family-names: "Tep"
+    given-names: "Kerwann"
+repository-code: "https://github.com/KerwannTEP/PyCosmoMF"
+url: "https://kerwanntep.github.io/PyCosmoMF/"
+license: MIT
+version: 0.1.1
+preferred-citation:
+  type: article
+  title: "Conditional collapsed mass fractions for subgrid modelling"
+  authors:
+    - family-names: "Tep"
+      given-names: "Kerwann"
+    - family-names: "Aubert"
+      given-names: "Dominique"
+    - family-names: "Mesquita"
+      given-names: "Samuel"
+    - family-names: "Ocvirk"
+      given-names: "Pierre"
+    - family-names: "Marchal"
+      given-names: "Olivier"
+    - family-names: "Palanque"
+      given-names: "Mei"
+  year: 2026
+  journal: "arXiv e-prints"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.32615"
+      description: "arXiv preprint"
+  url: "https://arxiv.org/abs/2612.32615"
